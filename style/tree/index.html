@@ -857,6 +857,7 @@ document.addEventListener('click',e=>{
   if(a==='drawer'){S.drawer=!S.drawer;setOverlay(S.drawer?drawer():'')}
   else if(a==='cart'){S.cartOpen=!S.cartOpen;S.drawer=false;setOverlay(S.cartOpen?cartOverlay():'');document.body.style.overflow=S.cartOpen?'hidden':''}
   else if(a==='upload'){$('#file').click()}
+  else if(a==='stylego'&&S.pend?.result){startGen(S.pend.styleId,S.pend.result)}
   else if(a==='styleretry'&&S.pend){applyStyle(S.pend.styleId,S.pend.photo)}
   else if(a==='styleorig'&&S.pend){startGen(S.pend.styleId,S.pend.photo)}
   else if(a==='sample'){startGen(t.dataset.style,sampleDataURL(t.dataset.style))}
@@ -893,7 +894,10 @@ async function applyStyle(styleId,photo){
   const st=STYLES.find(x=>x.id===styleId)||{name:'chosen'};
   styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">Creating your ${escH(st.name)} look</p><div class="w-full h-2 rounded-full bg-ink/10 mt-4 overflow-hidden"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:6%;transition:width 24s cubic-bezier(.1,.6,.3,1)"></div></div><p class="text-xs text-muted-brown mt-3">This usually takes 10 to 30 seconds. Please keep this window open.</p>`);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=document.getElementById('stBar2');if(b)b.style.width='92%'}));
-  try{const out=await stCall('edit',{image:photo,template:styleId});startGen(styleId,out.url)}
+  try{
+    const out=await stCall('edit',{image:photo,template:styleId});S.pend.result=out.url;
+    styleModal(`<p class="font-display font-bold text-xl mb-3">Your ${escH(st.name)} look</p><div class="relative rounded-md overflow-hidden border-2 border-ink/20 mx-auto" style="aspect-ratio:3/4;max-height:52vh"><img src="${out.url}" alt="Your photo in the ${escH(st.name)} style" class="w-full h-full object-cover"><div class="absolute left-2 bottom-2 w-14 rounded border-2 border-white shadow overflow-hidden" style="aspect-ratio:3/4"><img src="${photo}" alt="Your original photo" class="w-full h-full object-cover"></div></div><div class="grid gap-2 mt-4"><button type="button" data-act="stylego" class="btn-primary">Make my puzzle</button><div class="grid grid-cols-2 gap-2"><button type="button" data-act="styleretry" class="min-h-[44px] rounded-md border-2 border-ink/30 text-sm font-semibold hover:border-ink">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 text-sm font-semibold hover:border-ink">Use original photo</button></div></div>`);
+  }
   catch(e){
     if(e.message==='closed')return;
     styleModal(`<p class="font-bold text-[#B33A2B]">That did not work</p><p class="text-sm mt-1">${escH(e.message)}</p><div class="grid gap-2 mt-4"><button type="button" data-act="styleretry" class="btn-primary">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 font-semibold hover:border-ink">Use my original photo</button></div>`);

@@ -1,0 +1,6 @@
+# Copy to .dev.vars for LOCAL testing only (never commit .dev.vars)
+BRIA_API_TOKEN=your-test-key
+# Cloudflare's official always-pass test secret:
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+IP_SALT=local-dev-salt
+DEV=1

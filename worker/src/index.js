@@ -1,0 +1,288 @@
+/**
+ * Puzzbuzz API – Cloudflare Worker
+ * Sits between the static site (GitHub Pages) and Bria. The Bria key never leaves here.
+ *
+ * Routes
+ *   GET  /health
+ *   GET  /img/:id            serve a stored result (id is a random 128-bit value)
+ *   POST /api/generate       { prompt, aspect, turnstile }
+ *   POST /api/edit           { image | imageId, template | instruction, turnstile }
+ *   POST /api/upscale        { imageId, factor, turnstile }
+ *
+ * Request pipeline (cheapest checks first):
+ *   origin allowlist -> body size -> burst rate limit -> validation
+ *   -> Turnstile -> daily quota (per visitor + global) -> Bria -> R2
+ */
+
+const BRIA = 'https://engine.prod.bria-api.com';
+const ID_RE = /^[a-f0-9]{32}$/;
+const ASPECTS = new Set(['1:1', '3:4', '4:3', '2:3', '3:2']);
+const IMG_MAGIC = [
+  { type: 'image/jpeg', ok: b => b[0] === 0xff && b[1] === 0xd8 },
+  { type: 'image/png', ok: b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
+  { type: 'image/webp', ok: b => b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 },
+];
+
+/* Templates live on the server so visitors cannot smuggle arbitrary text through them. */
+const KEEP = 'Keep the same subject, face, pose and identity unchanged. Photorealistic, high detail. ';
+const TEMPLATES = {
+  xmas: KEEP + 'Transform the scene into a warm Christmas portrait: a red Santa hat on the subject, twinkling lights, a decorated tree and soft snow in the background.',
+  royal: KEEP + 'Restyle as a royal oil-painting portrait: regal costume, velvet drapes, golden frame lighting.',
+  astronaut: KEEP + 'Dress the subject in a white astronaut suit floating in space with stars and a planet behind.',
+  storybook: KEEP + 'Restyle as a warm children\'s storybook illustration with soft painterly colors.',
+  watercolor: KEEP + 'Restyle as a delicate watercolor painting on textured paper.',
+  cozy: KEEP + 'Place the subject in a cozy living room by a fireplace with warm light and soft blankets.',
+  superhero: KEEP + 'Dress the subject as a playful superhero with a cape in a bright comic-style city sky.',
+  explorer: KEEP + 'Dress the subject as an adventurous explorer in a lush jungle with a map and binoculars.',
+};
+
+/* Light first-line filter. Bria applies its own moderation too; this is a family/kids store. */
+const BLOCKED = /\b(nude|naked|nsfw|porn|sex(y|ual)?|erotic|fetish|gore|bloody|decapitat\w*|suicide|kill(ing)?|terror\w*|swastika|hitler)\b/i;
+
+const json = (obj, status = 200, extra = {}) =>
+  new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
+
+class HttpError extends Error {
+  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Durable Object: exact, atomic daily counters                        */
+/* ------------------------------------------------------------------ */
+export class Quota {
+  constructor(state) { this.s = state.storage; }
+  async fetch(req) {
+    const { day, limit, delta } = await req.json();
+    const cur = (await this.s.get('c')) || { d: day, n: 0 };
+    if (cur.d !== day) { cur.d = day; cur.n = 0; }
+    if (delta > 0 && cur.n + delta > limit) return json({ ok: false, used: cur.n });
+    cur.n = Math.max(0, cur.n + delta);
+    await this.s.put('c', cur);
+    return json({ ok: true, used: cur.n });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Helpers                                                              */
+/* ------------------------------------------------------------------ */
+async function sha256Hex(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const randomId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+const today = () => new Date().toISOString().slice(0, 10);
+
+async function charge(env, name, limit, delta) {
+  const stub = env.QUOTA.get(env.QUOTA.idFromName(name));
+  const r = await stub.fetch('https://q/', { method: 'POST', body: JSON.stringify({ day: today(), limit, delta }) });
+  return r.json();
+}
+
+function allowedOrigins(env) {
+  return (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+}
+
+function corsHeaders(origin) {
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET,POST,OPTIONS',
+    'access-control-allow-headers': 'content-type',
+    'access-control-max-age': '86400',
+    vary: 'Origin',
+  };
+}
+
+async function verifyTurnstile(env, token, ip, origin) {
+  if (env.DEV === '1' && !env.TURNSTILE_SECRET) return;
+  if (!env.TURNSTILE_SECRET) throw new HttpError(500, 'server_config', 'Server is not configured.');
+  if (typeof token !== 'string' || token.length < 10 || token.length > 2048) throw new HttpError(403, 'captcha', 'Please complete the human check.');
+  const form = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token });
+  if (ip) form.set('remoteip', ip);
+  const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+  const out = await r.json().catch(() => ({}));
+  if (!out.success) throw new HttpError(403, 'captcha', 'Human check failed. Please try again.');
+  // Token must have been issued for one of our own sites (skip for Cloudflare's dummy test keys).
+  if (env.DEV !== '1' && out.hostname) {
+    const hosts = allowedOrigins(env).map(o => { try { return new URL(o).hostname; } catch { return ''; } });
+    if (!hosts.includes(out.hostname)) throw new HttpError(403, 'captcha', 'Human check failed.');
+  }
+}
+
+function cleanPrompt(env, text, label = 'prompt') {
+  const max = Number(env.MAX_PROMPT_CHARS || 400);
+  if (typeof text !== 'string') throw new HttpError(400, 'bad_input', `Missing ${label}.`);
+  const t = text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (t.length < 3) throw new HttpError(400, 'bad_input', `Please describe what you want (${label} too short).`);
+  if (t.length > max) throw new HttpError(400, 'bad_input', `Keep it under ${max} characters.`);
+  if (BLOCKED.test(t)) throw new HttpError(422, 'rejected', 'That request is not allowed on this site.');
+  return t;
+}
+
+/** Validate a base64 data-URL upload without decoding it all (keeps CPU low). Returns raw base64. */
+function checkUpload(env, dataUrl) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof dataUrl === 'string' ? dataUrl : '');
+  if (!m) throw new HttpError(400, 'bad_image', 'Upload a JPG, PNG or WEBP photo.');
+  const b64 = m[2];
+  const bytes = Math.floor(b64.length * 3 / 4);
+  const maxBytes = Number(env.MAX_UPLOAD_MB || 5) * 1024 * 1024;
+  if (bytes > maxBytes) throw new HttpError(413, 'too_large', `Photo is too large (max ${env.MAX_UPLOAD_MB || 5} MB).`);
+  const head = Uint8Array.from(atob(b64.slice(0, 16)), c => c.charCodeAt(0));
+  if (!IMG_MAGIC.some(x => x.type === m[1] && x.ok(head))) throw new HttpError(400, 'bad_image', 'That file is not a valid image.');
+  return b64;
+}
+
+/* ------------------------------------------------------------------ */
+/* Bria                                                                 */
+/* ------------------------------------------------------------------ */
+async function bria(env, path, payload, { sync = true, timeoutMs = 100000 } = {}) {
+  if (!env.BRIA_API_TOKEN) throw new HttpError(500, 'server_config', 'Server is not configured.');
+  const headers = { 'content-type': 'application/json', api_token: env.BRIA_API_TOKEN, 'User-Agent': 'Puzzbuzz-Worker/1.0' };
+  const deadline = Date.now() + timeoutMs;
+  const call = async (url, init) => {
+    const r = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())) });
+    if (r.status === 429) throw new HttpError(503, 'busy', 'We are busy right now. Please try again in a minute.');
+    if (r.status >= 500) throw new HttpError(502, 'upstream', 'The image service had a problem. Please try again.');
+    const body = await r.json().catch(() => ({}));
+    if (r.status >= 400) throw new HttpError(422, 'rejected', 'We could not process that. Try a different photo or wording.');
+    return body;
+  };
+  try {
+    let body = await call(BRIA + path, { method: 'POST', body: JSON.stringify(sync ? { ...payload, sync: true } : payload) });
+    let statusUrl = body.status_url;
+    for (let i = 0; i < 60; i++) {
+      const url = body.result?.image_url;
+      if (url) return url;
+      const st = String(body.status || '').toUpperCase();
+      if (['ERROR', 'FAILED', 'UNKNOWN'].includes(st)) throw new HttpError(422, 'rejected', 'We could not process that. Try a different photo or wording.');
+      if (!statusUrl && body.request_id) statusUrl = `${BRIA}/v2/status/${body.request_id}`;
+      if (!statusUrl) break;
+      if (Date.now() > deadline) throw new HttpError(504, 'timeout', 'That took too long. Please try again.');
+      await new Promise(r => setTimeout(r, 2500));
+      body = await call(statusUrl, { method: 'GET' });
+    }
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    throw new HttpError(504, 'timeout', 'That took too long. Please try again.');
+  }
+  throw new HttpError(502, 'upstream', 'The image service returned no image.');
+}
+
+async function storeResult(env, resultUrl, kind) {
+  const u = new URL(resultUrl);
+  if (u.protocol !== 'https:') throw new HttpError(502, 'upstream', 'Bad result.');
+  const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new HttpError(502, 'upstream', 'Could not fetch the result.');
+  const len = Number(r.headers.get('content-length') || 0);
+  if (len > 40 * 1024 * 1024) throw new HttpError(502, 'upstream', 'Result too large.');
+  const ct = (r.headers.get('content-type') || '').split(';')[0].trim();
+  const type = ['image/jpeg', 'image/png', 'image/webp'].includes(ct) ? ct : 'image/png';
+  const id = randomId();
+  await env.IMAGES.put(id, await r.arrayBuffer(), { httpMetadata: { contentType: type }, customMetadata: { kind, at: new Date().toISOString() } });
+  return id;
+}
+
+/* ------------------------------------------------------------------ */
+/* Handlers                                                             */
+/* ------------------------------------------------------------------ */
+async function handleApi(req, env, url, ip) {
+  const path = url.pathname;
+  const body = await req.json().catch(() => { throw new HttpError(400, 'bad_input', 'Invalid request.'); });
+
+  // Validate first (cheap, no cost to anyone).
+  let plan;
+  if (path === '/api/generate') {
+    const prompt = cleanPrompt(env, body.prompt);
+    const aspect = ASPECTS.has(body.aspect) ? body.aspect : '3:4';
+    plan = { kind: 'generate', run: () => bria(env, '/v2/image/generate', { prompt, aspect_ratio: aspect }) };
+  } else if (path === '/api/edit') {
+    let instruction;
+    if (body.template != null) {
+      instruction = TEMPLATES[body.template];
+      if (!instruction) throw new HttpError(400, 'bad_input', 'Unknown template.');
+      if (body.instruction) instruction += ' ' + cleanPrompt(env, body.instruction, 'extra details');
+    } else {
+      instruction = cleanPrompt(env, body.instruction, 'instruction');
+    }
+    let image;
+    if (body.imageId != null) {
+      if (!ID_RE.test(body.imageId)) throw new HttpError(400, 'bad_input', 'Unknown image.');
+      image = `${url.origin}/img/${body.imageId}`;
+    } else {
+      image = checkUpload(env, body.image);
+    }
+    plan = { kind: 'edit', run: () => bria(env, '/v2/image/edit', { images: [image], instruction }) };
+  } else if (path === '/api/upscale') {
+    if (!ID_RE.test(body.imageId || '')) throw new HttpError(400, 'bad_input', 'Unknown image.');
+    const factor = [2, 3, 4].includes(Number(body.factor)) ? Number(body.factor) : 2;
+    const image = `${url.origin}/img/${body.imageId}`;
+    plan = { kind: 'upscale', run: () => bria(env, '/v2/image/upscale/exact', { image, upscale_factor: factor, output_type: 'jpeg' }, { sync: false, timeoutMs: 110000 }) };
+  } else {
+    throw new HttpError(404, 'not_found', 'Not found.');
+  }
+
+  await verifyTurnstile(env, body.turnstile, ip, req.headers.get('Origin'));
+
+  // Charge the budgets, refund on any failure so visitors never pay for our errors.
+  const ipKey = 'ip:' + (await sha256Hex((env.IP_SALT || '') + ip)).slice(0, 32);
+  const perIp = Number(env.DAILY_PER_IP || 5), global = Number(env.DAILY_GLOBAL || 200);
+  const a = await charge(env, ipKey, perIp, 1);
+  if (!a.ok) throw new HttpError(429, 'daily_limit', `Daily limit reached (${perIp} per day). Come back tomorrow!`);
+  const g = await charge(env, 'global', global, 1);
+  if (!g.ok) { await charge(env, ipKey, perIp, -1); throw new HttpError(503, 'site_busy', 'Our AI studio is at capacity today. Please try again tomorrow.'); }
+
+  try {
+    const resultUrl = await plan.run();
+    const id = await storeResult(env, resultUrl, plan.kind);
+    return json({ id, url: `${url.origin}/img/${id}`, kind: plan.kind, remaining: Math.max(0, perIp - a.used) });
+  } catch (e) {
+    await Promise.allSettled([charge(env, ipKey, perIp, -1), charge(env, 'global', global, -1)]);
+    throw e;
+  }
+}
+
+async function serveImage(env, id) {
+  if (!ID_RE.test(id)) return new Response('Not found', { status: 404 });
+  const obj = await env.IMAGES.get(id);
+  if (!obj) return new Response('Not found', { status: 404 });
+  return new Response(obj.body, {
+    headers: {
+      'content-type': obj.httpMetadata?.contentType || 'image/png',
+      'cache-control': 'public, max-age=86400, immutable',
+      'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'cross-origin',
+      'content-security-policy': "default-src 'none'; sandbox",
+    },
+  });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const origin = req.headers.get('Origin') || '';
+    const okOrigin = allowedOrigins(env).includes(origin);
+    const cors = okOrigin ? corsHeaders(origin) : {};
+    const withCors = r => { for (const [k, v] of Object.entries(cors)) r.headers.set(k, v); return r; };
+    try {
+      if (req.method === 'OPTIONS') return okOrigin ? new Response(null, { status: 204, headers: cors }) : new Response(null, { status: 403 });
+      if (url.pathname === '/health') return json({ ok: true });
+      if (req.method === 'GET' && url.pathname.startsWith('/img/')) return withCors(await serveImage(env, url.pathname.slice(5)));
+
+      if (req.method !== 'POST' || !url.pathname.startsWith('/api/')) throw new HttpError(404, 'not_found', 'Not found.');
+      if (!okOrigin) throw new HttpError(403, 'forbidden_origin', 'This site is not allowed to use the API.');
+      const len = Number(req.headers.get('content-length') || 0);
+      const maxBody = (Number(env.MAX_UPLOAD_MB || 5) * 1.4 + 0.5) * 1024 * 1024; // base64 overhead
+      if (!len || len > maxBody) throw new HttpError(413, 'too_large', 'Request too large.');
+      if (!(req.headers.get('content-type') || '').includes('application/json')) throw new HttpError(415, 'bad_type', 'Unsupported type.');
+
+      const ip = req.headers.get('CF-Connecting-IP') || '0.0.0.0';
+      const { success } = await env.RL.limit({ key: ip });
+      if (!success) throw new HttpError(429, 'slow_down', 'Too many requests. Please wait a minute.');
+
+      return withCors(await handleApi(req, env, url, ip));
+    } catch (e) {
+      if (e instanceof HttpError) return withCors(json({ error: e.code, message: e.message }, e.status));
+      console.error('unhandled', e && e.message);
+      return withCors(json({ error: 'server', message: 'Something went wrong.' }, 500));
+    }
+  },
+};

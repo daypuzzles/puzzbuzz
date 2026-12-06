@@ -1,0 +1,41 @@
+name = "puzzbuzz-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+# Keep the attack surface small: no per-version preview URLs.
+preview_urls = false
+
+# ---- Non-secret settings (safe to commit) ----
+[vars]
+# Only these browser origins may call the API. Origin = scheme + host (no path).
+ALLOWED_ORIGINS = "https://dreamypuzzles.com,https://www.dreamypuzzles.com,http://localhost:8000"
+DAILY_PER_IP = "5"        # AI actions per visitor (IP) per day
+DAILY_GLOBAL = "200"      # AI actions for the whole site per day (hard spend cap)
+MAX_UPLOAD_MB = "5"       # max size of an uploaded photo
+MAX_PROMPT_CHARS = "400"
+
+# ---- Storage for generated images (auto-deleted by a lifecycle rule) ----
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "puzzbuzz-images"
+
+# ---- Per-IP burst limit (per minute) ----
+[[ratelimits]]
+name = "RL"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 6
+  period = 60
+
+# ---- Exact daily counters (atomic) ----
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "Quota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Quota"]
+
+# Secrets are NOT stored here. Set them with:
+#   npx wrangler secret put BRIA_API_TOKEN
+#   npx wrangler secret put TURNSTILE_SECRET
+#   npx wrangler secret put IP_SALT

@@ -18,7 +18,7 @@ const SEED = {
 };
 const args = process.argv.slice(2), offline = args.includes('--offline'), only = args.filter(a => !a.startsWith('--'));
 // Only these styles are defined by wardrobe/props; for the others the subject's own clothes must stay untouched.
-const COSTUME = new Set(['royal', 'santapaws', 'reindeer', 'ugly', 'hero', 'explore', 'xfam', 'snowkid', 'dino']);
+const COSTUME = new Set(['royal', 'santapaws', 'reindeer', 'ugly', 'hero', 'explore', 'xfam', 'snowkid', 'dino', 'pirate']);
 const outFile = new URL('worker/src/style_recipes.json', root);
 const out = existsSync(outFile) ? JSON.parse(readFileSync(outFile, 'utf8')) : {};
 mkdirSync(new URL('tools/vgl/', root), { recursive: true }); mkdirSync(new URL('tools/refs/', root), { recursive: true });

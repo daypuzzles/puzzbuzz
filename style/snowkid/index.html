@@ -262,11 +262,13 @@ const STYLES = [
   { id:'cartoon', group:'drawings',name:'Our Family Drawing',       motif:'family', xmas:false, p:P('#7dd3fc','#fde68a','#f6c177','#e11d48','#2563eb') },
   { id:'hero',    group:'family',name:'Superhero Family',     motif:'family', xmas:false, p:P('#1e3a8a','#dc2626','#f1c27d','#facc15','#ffffff') },
   { id:'story',   group:'family',name:'Storybook Family',     motif:'family', xmas:false, p:P('#c7e8d0','#fbe7c6','#f1c27d','#8a5a2b','#c2410c') },
+  { id:'golden',  group:'family',name:'Golden Hour Family',   motif:'family', xmas:false, p:P('#fcd9a0','#f4a261','#f1c27d','#7a5030','#e76f51') },
   // Kids
   { id:'explore', group:'kids',  name:'Little Explorer',      motif:'rocket', xmas:false, p:P('#1e1b4b','#4338ca','#f87171','#fde68a','#ffffff') },
   { id:'rainbow', group:'drawings',  name:'Rainbow Drawing',       motif:'rainbow',xmas:false, p:P('#bae6fd','#fef3c7','#f87171','#34d399','#fbbf24') },
   { id:'balloon', group:'kids',  name:'Birthday Balloons',    motif:'kid',    xmas:false, p:P('#fde68a','#fbcfe8','#f1c27d','#ef4444','#3b82f6') },
   { id:'dino',    group:'kids',  name:'Dino Adventure',       motif:'dino',   xmas:false, p:P('#bbf7d0','#fef9c3','#22c55e','#166534','#fb923c') },
+  { id:'pirate',  group:'kids',  name:'Pirate Adventure',     motif:'kid',    xmas:false, p:P('#7dd3fc','#1e3a8a','#f1c27d','#dc2626','#facc15') },
   // Pets
   { id:'royal',   group:'pets',  name:'Royal Portrait',       motif:'dog',  xmas:false, p:P('#3b2a55','#6b4a8f','#c8955b','#8a5a2b','#ffd54f') },
   { id:'popart',  group:'drawings',  name:'Puppy Drawing',          motif:'dog',  xmas:false, p:P('#ff4d6d','#ffb703','#fff3d6','#1f1a14','#00b4d8') },
@@ -898,7 +900,7 @@ function downscale(src,cb,fail){const im=new Image();im.onerror=()=>fail&&fail()
 function sampleDataURL(styleId){const st=STYLES.find(s=>s.id===styleId),base={...st,xmas:false,hat:false,noImg:true,p:P('#f3ecdf','#e0d3ba',st.p.a,st.p.b,st.p.c)};const svg=motifArt(base,{w:600,h:600}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" ');return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
 /* Style funnel: the photo goes to the server, which restyles it with that style's stored recipe (built from Bria VGL).
    AI_STYLES lists the styles that have a recipe (kept in sync by tools/sync_styles.py). Others use the photo as-is. */
-const AI_STYLES=new Set(['balloon', 'bathtub', 'cozy', 'dino', 'explore', 'fam', 'hero', 'reindeer', 'royal', 'santapaws', 'story', 'tree', 'ugly', 'whisk', 'xfam']);
+const AI_STYLES=new Set(['balloon', 'bathtub', 'cozy', 'dino', 'explore', 'fam', 'golden', 'hero', 'pirate', 'reindeer', 'royal', 'santapaws', 'story', 'tree', 'ugly', 'whisk', 'xfam']);
 /* Estimated progress: eases toward 95% so it never reads 100% before the result arrives. */
 const pctAt=sec=>Math.min(95,Math.round(95*(1-Math.exp(-sec/22))));
 function styleModal(inner){document.querySelectorAll('[data-styling]').forEach(m=>m.closest('[data-modal]')?.remove());modal(`<div data-styling class="bg-paper rounded-lg border-[3px] border-ink max-w-sm w-full p-6 text-center" role="status" aria-live="polite">${inner}<div id="tsBox" class="mt-2"></div></div>`,'z-[85]')}

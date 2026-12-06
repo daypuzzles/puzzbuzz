@@ -892,7 +892,7 @@ async function applyStyle(styleId,photo){
   S.pend={styleId,photo};
   if(!API.url||!AI_STYLES.has(styleId))return startGen(styleId,photo);
   const st=STYLES.find(x=>x.id===styleId)||{name:'chosen'};
-  styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">Creating your ${escH(st.name)} look</p><div class="w-full h-2 rounded-full bg-ink/10 mt-4 overflow-hidden"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:6%;transition:width 24s cubic-bezier(.1,.6,.3,1)"></div></div><p class="text-xs text-muted-brown mt-3">This usually takes 10 to 30 seconds. Please keep this window open.</p>`);
+  styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">Creating your ${escH(st.name)} look</p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">One quick step: tick the box below to confirm you are human. We start right after.</p><div class="w-full h-2 rounded-full bg-ink/10 mt-4 overflow-hidden"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:6%;transition:width 24s cubic-bezier(.1,.6,.3,1)"></div></div><p class="text-xs text-muted-brown mt-3">This usually takes 10 to 30 seconds. Please keep this window open.</p>`);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=document.getElementById('stBar2');if(b)b.style.width='92%'}));
   try{
     const out=await stCall('edit',{image:photo,template:styleId});S.pend.result=out.url;
@@ -965,7 +965,7 @@ function studioHTML(){
    <div class="flex items-center gap-2.5 pr-10">${markSvg(30)}<h2 id="stTitle" class="font-display font-bold text-2xl leading-none">DreamyPuzzles <span class="text-muted-brown">Studio</span></h2></div>
    <p class="text-sm text-muted-brown mt-1 mb-4">Make a brand-new image from a description, or upload a photo and change it with simple instructions.${demo?' <b class="text-coral">Demo mode: sample results.</b>':(ST.left!=null?' '+ST.left+' left today.':'')}</p>
    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-5">${modeBtn('create','Create from a description','Make a completely new image from words')}${modeBtn('edit','Upload and edit a photo','Transform your own photo with instructions')}</div>
-   <div class="grid md:grid-cols-2 gap-6"><div>${form}<p id="stErr" class="sr-only" aria-live="polite"></p><div id="tsBox" class="mt-2"></div><p class="text-xs text-muted-brown mt-4">Uploaded photos are sent to our image partner to create your result. Results are stored temporarily and deleted automatically. See our <a href="/privacy" class="underline">Privacy Policy</a>.</p></div><div>${out}</div></div></div>`;
+   <div class="grid md:grid-cols-2 gap-6"><div>${form}<p id="stErr" class="sr-only" aria-live="polite"></p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">One quick step: tick the box below to confirm you are human. We start right after.</p><div id="tsBox" class="mt-2"></div><p class="text-xs text-muted-brown mt-4">Uploaded photos are sent to our image partner to create your result. Results are stored temporarily and deleted automatically. See our <a href="/privacy" class="underline">Privacy Policy</a>.</p></div><div>${out}</div></div></div>`;
 }
 function stRender(){const w=document.querySelector('[data-stwrap]');if(!w)return;const sc=w.scrollTop;const fl=document.activeElement&&document.activeElement.id;w.parentElement.innerHTML=studioHTML();const n=document.querySelector('[data-stwrap]');if(n)n.scrollTop=sc;if(fl&&document.getElementById(fl))document.getElementById(fl).focus()}
 function openStudio(styleId,mode){if(mode==='create'||mode==='edit')ST.mode=mode;ST.style=styleId||null;ST.res=null;ST.busy=false;ST.err='';modal(studioHTML(),'z-[85] !items-end sm:!items-center !p-0 sm:!p-4');setTimeout(()=>document.querySelector('[data-stwrap] textarea')?.focus(),50)}
@@ -977,7 +977,9 @@ async function stToken(){
   if(!API.siteKey)return 'dev-token-none';
   await loadTurnstile();
   return new Promise((res,rej)=>{
-    const opts={sitekey:API.siteKey,appearance:'interaction-only',callback:t=>res(t),'error-callback':c=>{console.warn('Turnstile error',c);rej(new Error('The human check failed (code '+c+'). Please try again.'));return true},'timeout-callback':()=>rej(new Error('The human check expired. Please try again.'))};
+    const hint=on=>document.querySelectorAll('[data-tshint]').forEach(e=>e.classList.toggle('hidden',!on));
+    const hintT=setTimeout(()=>hint(true),2500);
+    const opts={sitekey:API.siteKey,appearance:'interaction-only','before-interactive-callback':()=>hint(true),callback:t=>{clearTimeout(hintT);hint(false);res(t)},'error-callback':c=>{clearTimeout(hintT);hint(false);console.warn('Turnstile error',c);rej(new Error('The human check failed (code '+c+'). Please try again.'));return true},'timeout-callback':()=>rej(new Error('The human check expired. Please try again.'))};
     const box=$('#tsBox');if(!box)return rej(new Error('closed'));
     if(ST.wid!==undefined&&box.childElementCount){turnstile.reset(ST.wid)}else{ST.wid=turnstile.render(box,opts)}
   });
@@ -993,7 +995,7 @@ function demoResult(kind,body){
 async function stCall(kind,body){
   if(!API.url){await new Promise(r=>setTimeout(r,2200));return demoResult(kind,body)}
   const token=await stToken();
-  let r;try{r=await fetch(API.url.replace(/\/$/,'')+'/api/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,turnstile:token})})}catch(e){throw new Error('We could not reach the server. Please check your connection and try again.')}
+  let r;try{r=await fetch(API.url.replace(/\/$/,'')+'/api/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,turnstile:token}),signal:AbortSignal.timeout(130000)})}catch(e){throw new Error(e&&e.name==='TimeoutError'?'That took too long. Please try again.':'We could not reach the server. Please check your connection and try again.')}
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.message||'Something went wrong. Please try again.');
   return j;

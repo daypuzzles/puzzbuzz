@@ -857,6 +857,7 @@ document.addEventListener('click',e=>{
   if(a==='drawer'){S.drawer=!S.drawer;setOverlay(S.drawer?drawer():'')}
   else if(a==='cart'){S.cartOpen=!S.cartOpen;S.drawer=false;setOverlay(S.cartOpen?cartOverlay():'');document.body.style.overflow=S.cartOpen?'hidden':''}
   else if(a==='upload'){$('#file').click()}
+  else if(a==='stylecancel'&&S.pend){S.pend.cancelled=true;clearInterval(S.pend.tick);document.querySelectorAll('[data-styling]').forEach(m=>m.closest('[data-modal]')?.remove())}
   else if(a==='stylego'&&S.pend?.result){startGen(S.pend.styleId,S.pend.result)}
   else if(a==='styleretry'&&S.pend){applyStyle(S.pend.styleId,S.pend.photo)}
   else if(a==='styleorig'&&S.pend){startGen(S.pend.styleId,S.pend.photo)}
@@ -877,29 +878,36 @@ document.addEventListener('click',e=>{
   if(a==='drawer'||a==='cart'){const nv=document.getElementById('nav')}
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='file'&&e.target.files[0]){const f=e.target.files[0],st=S.route.split('/')[2],rd=new FileReader();rd.onload=()=>downscale(rd.result,u=>applyStyle(st,u));rd.readAsDataURL(f)}
+  if(e.target.id==='file'&&e.target.files[0]){const f=e.target.files[0],st=S.route.split('/')[2],rd=new FileReader();e.target.value='';
+    const fail=()=>{document.querySelectorAll('[data-styling]').forEach(m=>m.closest('[data-modal]')?.remove());toast('We could not read that photo. Please try a JPG or PNG.')};
+    if(API.url&&AI_STYLES.has(st))styleModal('<div class="flex justify-center">'+markSvg(44)+'</div><p class="font-display font-bold text-xl mt-3">Preparing your photo…</p>');
+    rd.onerror=fail;rd.onload=()=>downscale(rd.result,u=>applyStyle(st,u),fail);rd.readAsDataURL(f)}
   if(e.target.id==='sort'){sortNew=e.target.value==='new';route()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='popEmail')$('#popBtn').disabled=!/^\S+@\S+\.\S+$/.test(e.target.value)});
 document.addEventListener('submit',e=>{if(e.target.id==='chatForm'){e.preventDefault();const v=$('#chatIn').value.trim();if(v){chatAsk(v);$('#chatIn').value=''}}});
-function downscale(src,cb){const im=new Image();im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.85))};im.src=src}
+function downscale(src,cb,fail){const im=new Image();im.onerror=()=>fail&&fail();im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.85))};im.src=src}
 function sampleDataURL(styleId){const st=STYLES.find(s=>s.id===styleId),base={...st,xmas:false,hat:false,noImg:true,p:P('#f3ecdf','#e0d3ba',st.p.a,st.p.b,st.p.c)};const svg=motifArt(base,{w:600,h:600}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" ');return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
 /* Style funnel: the photo goes to the server, which restyles it with that style's stored recipe (built from Bria VGL).
    AI_STYLES lists the styles that have a recipe (kept in sync by tools/sync_styles.py). Others use the photo as-is. */
 const AI_STYLES=new Set(['balloon', 'bathtub', 'cartoon', 'cozy', 'dino', 'explore', 'fam', 'hero', 'popart', 'rainbow', 'reindeer', 'royal', 'santapaws', 'sketch', 'snowkid', 'story', 'tree', 'ugly', 'whisk', 'xfam']);
+/* Estimated progress: eases toward 95% so it never reads 100% before the result arrives. */
+const pctAt=sec=>Math.min(95,Math.round(95*(1-Math.exp(-sec/22))));
 function styleModal(inner){document.querySelectorAll('[data-styling]').forEach(m=>m.closest('[data-modal]')?.remove());modal(`<div data-styling class="bg-paper rounded-lg border-[3px] border-ink max-w-sm w-full p-6 text-center" role="status" aria-live="polite">${inner}<div id="tsBox" class="mt-2"></div></div>`,'z-[85]')}
 async function applyStyle(styleId,photo){
   S.pend={styleId,photo};
   if(!API.url||!AI_STYLES.has(styleId))return startGen(styleId,photo);
   const st=STYLES.find(x=>x.id===styleId)||{name:'chosen'};
-  styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">Creating your ${escH(st.name)} look</p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">One quick step: tick the box below to confirm you are human. We start right after.</p><div class="w-full h-2 rounded-full bg-ink/10 mt-4 overflow-hidden"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:6%;transition:width 24s cubic-bezier(.1,.6,.3,1)"></div></div><p class="text-xs text-muted-brown mt-3">This usually takes 10 to 30 seconds. Please keep this window open.</p>`);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=document.getElementById('stBar2');if(b)b.style.width='92%'}));
+  styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">Creating your ${escH(st.name)} look</p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">One quick step: tick the box below to confirm you are human. We start right after.</p><div class="w-full h-3 rounded-full bg-ink/10 mt-4 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stBar2w"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:2%;transition:width 1s linear"></div></div><p class="mt-2 font-display font-bold text-lg" id="stPct2">0%</p><p id="stStage" class="text-xs text-muted-brown mt-1" aria-live="polite">Starting…</p><p class="text-xs text-muted-brown mt-1">This usually takes 10 to 60 seconds. Please keep this window open.</p><button type="button" data-act="stylecancel" class="mt-3 text-sm underline text-muted-brown min-h-[44px]">Cancel</button>`);
+  const t0=Date.now(),names={human:'Checking you are human',sent:'Creating your image',received:'Almost done'};let cur='Starting';
+  const tick=setInterval(()=>{const sec=(Date.now()-t0)/1000,pc=pctAt(sec),el=document.getElementById('stStage'),b=document.getElementById('stBar2'),l=document.getElementById('stPct2'),w=document.getElementById('stBar2w');if(el)el.textContent=cur+' · '+Math.round(sec)+'s';if(b)b.style.width=Math.max(2,pc)+'%';if(l)l.textContent=pc+'%';if(w)w.setAttribute('aria-valuenow',pc)},1000);
+  S.pend.tick=tick;S.pend.cancelled=false;
   try{
-    const out=await stCall('edit',{image:photo,template:styleId});S.pend.result=out.url;
+    const out=await stCall('edit',{image:photo,template:styleId},k=>{cur=names[k]||cur});clearInterval(tick);if(S.pend.cancelled)return;S.pend.result=out.url;
     styleModal(`<p class="font-display font-bold text-xl mb-3">Your ${escH(st.name)} look</p><div class="relative rounded-md overflow-hidden border-2 border-ink/20 mx-auto" style="aspect-ratio:3/4;max-height:52vh"><img src="${out.url}" alt="Your photo in the ${escH(st.name)} style" class="w-full h-full object-cover"><div class="absolute left-2 bottom-2 w-14 rounded border-2 border-white shadow overflow-hidden" style="aspect-ratio:3/4"><img src="${photo}" alt="Your original photo" class="w-full h-full object-cover"></div></div><div class="grid gap-2 mt-4"><button type="button" data-act="stylego" class="btn-primary">Make my puzzle</button><div class="grid grid-cols-2 gap-2"><button type="button" data-act="styleretry" class="min-h-[44px] rounded-md border-2 border-ink/30 text-sm font-semibold hover:border-ink">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 text-sm font-semibold hover:border-ink">Use original photo</button></div></div>`);
   }
   catch(e){
-    if(e.message==='closed')return;
+    clearInterval(tick);if(e.message==='closed'||S.pend.cancelled)return;
     styleModal(`<p class="font-bold text-[#B33A2B]">That did not work</p><p class="text-sm mt-1">${escH(e.message)}</p><div class="grid gap-2 mt-4"><button type="button" data-act="styleretry" class="btn-primary">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 font-semibold hover:border-ink">Use my original photo</button></div>`);
   }
 }
@@ -956,7 +964,7 @@ function studioHTML(){
   const steps=['Sending your request','Creating your image','Adding the finishing details'];
   const r=ST.res;
   let out;
-  if(ST.busy)out=`<div class="rounded-md bg-secondary/60 border-2 border-ink/10 flex flex-col items-center justify-center text-center p-6 min-h-[260px] sm:min-h-[340px]" role="status" aria-live="polite"><p class="font-bold" id="stMsg">${steps[ST.step%3]}</p><div class="w-full max-w-[240px] h-2 rounded-full bg-ink/10 mt-4 overflow-hidden"><div id="stBar" class="h-full bg-gold rounded-full" style="width:6%;transition:width 24s cubic-bezier(.1,.6,.3,1)"></div></div><p class="text-xs text-muted-brown mt-3">This usually takes 10 to 30 seconds. Please keep this window open.</p></div>`;
+  if(ST.busy)out=`<div class="rounded-md bg-secondary/60 border-2 border-ink/10 flex flex-col items-center justify-center text-center p-6 min-h-[260px] sm:min-h-[340px]" role="status" aria-live="polite"><p class="font-bold" id="stMsg">${steps[ST.step%3]}</p><div class="w-full max-w-[240px] h-2 rounded-full bg-ink/10 mt-4 overflow-hidden"><div id="stBar" class="h-full bg-gold rounded-full" style="width:2%;transition:width 1s linear"></div></div><p class="mt-2 font-display font-bold text-lg" id="stPct">0%</p><p class="text-xs text-muted-brown mt-1">This usually takes 10 to 60 seconds. Please keep this window open.</p></div>`;
   else if(ST.err)out=`<div class="rounded-md border-2 border-coral/60 bg-coral/5 flex flex-col items-center justify-center text-center p-6 min-h-[260px] sm:min-h-[340px]" role="alert"><p class="font-bold text-[#B33A2B]">That did not work</p><p class="text-sm mt-1">${escH(ST.err)}</p><p class="text-xs text-muted-brown mt-2">Your text and photo are still here.</p><button type="button" data-st="run" class="mt-4 h-11 px-6 rounded-md border-2 border-ink font-bold hover:bg-gold/30">Try again</button></div>`;
   else if(r)out=`<img src="${r.url}" alt="Your generated puzzle image" class="w-full rounded-md border-2 border-ink/20"><div class="mt-3 grid gap-2"><button type="button" data-st="use" class="btn-primary">Continue to customize</button><div class="grid grid-cols-2 gap-2"><button type="button" data-st="again" class="min-h-[44px] rounded-md border-2 border-ink/25 text-sm font-semibold hover:border-ink hover:bg-gold/20">Edit this image</button><button type="button" data-st="up" class="min-h-[44px] rounded-md border-2 border-ink/25 text-sm font-semibold hover:border-ink hover:bg-gold/20">Prepare for print</button></div><p class="text-xs text-muted-brown">Preparing for print increases the resolution for a sharper puzzle. Choose size, box and border in the next step.</p></div>`;
   else out=`<div class="rounded-md border-2 border-dashed border-ink/20 flex flex-col items-center justify-center text-center p-6 min-h-[260px] sm:min-h-[340px] text-sm text-muted-brown"><p class="font-bold text-ink mb-1">${create?'Your image will appear here':'Your edited photo will appear here'}</p><p>${create?'Describe what you want and press Create image.':'Add a photo, choose a look or describe a change, then press Apply changes.'}</p><p class="mt-2">Previewing is free.</p></div>`;
@@ -975,8 +983,10 @@ function prepPhoto(file){return new Promise((res,rej)=>{
 function loadTurnstile(){return window.turnstile?Promise.resolve():new Promise((res,rej)=>{if(document.getElementById('tsjs'))return setTimeout(()=>res(),800);const s=document.createElement('script');s.id='tsjs';s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load the human check. Please check your connection and try again.'));document.head.appendChild(s)})}
 async function stToken(){
   if(!API.siteKey)return 'dev-token-none';
-  await loadTurnstile();
+  await Promise.race([loadTurnstile(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('The human check could not load. Please check your connection, or try another network (some work or school networks block it).')),12000))]);
   return new Promise((res,rej)=>{
+    const giveUp=setTimeout(()=>rej(new Error('The human check did not finish. Please try again.')),90000);
+    const _res=res,_rej=rej;res=t=>{clearTimeout(giveUp);_res(t)};rej=e=>{clearTimeout(giveUp);_rej(e)};
     const hint=on=>document.querySelectorAll('[data-tshint]').forEach(e=>e.classList.toggle('hidden',!on));
     const hintT=setTimeout(()=>hint(true),2500);
     const opts={sitekey:API.siteKey,appearance:'interaction-only','before-interactive-callback':()=>hint(true),callback:t=>{clearTimeout(hintT);hint(false);res(t)},'error-callback':c=>{clearTimeout(hintT);hint(false);console.warn('Turnstile error',c);rej(new Error('The human check failed (code '+c+'). Please try again.'));return true},'timeout-callback':()=>rej(new Error('The human check expired. Please try again.'))};
@@ -992,17 +1002,20 @@ function demoResult(kind,body){
   if(kind==='generate'&&body.aspect==='4:3')f=`/assets/${sid}-l.webp`;
   return {id:null,url:f,kind,demo:true,remaining:null};
 }
-async function stCall(kind,body){
+async function stCall(kind,body,stage=()=>{}){
   if(!API.url){await new Promise(r=>setTimeout(r,2200));return demoResult(kind,body)}
+  stage('human');
   const token=await stToken();
+  stage('sent');
   let r;try{r=await fetch(API.url.replace(/\/$/,'')+'/api/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,turnstile:token}),signal:AbortSignal.timeout(130000)})}catch(e){throw new Error(e&&e.name==='TimeoutError'?'That took too long. Please try again.':'We could not reach the server. Please check your connection and try again.')}
+  stage('received');
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.message||'Something went wrong. Please try again.');
   return j;
 }
 function stStartProgress(){
-  const bar=document.getElementById('stBar');if(bar)requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.width='92%'}));
-  clearInterval(ST.pt);ST.pt=setInterval(()=>{ST.step++;const m=document.getElementById('stMsg');if(m)m.textContent=['Sending your request','Creating your image','Adding the finishing details'][Math.min(ST.step,2)]},5000);
+  const t0=Date.now();
+  clearInterval(ST.pt);ST.pt=setInterval(()=>{const pc=pctAt((Date.now()-t0)/1000),b=document.getElementById('stBar'),l=document.getElementById('stPct');if(b)b.style.width=Math.max(2,pc)+'%';if(l)l.textContent=pc+'%';if(Math.round((Date.now()-t0)/1000)%5===0)ST.step++;const m=document.getElementById('stMsg');if(m)m.textContent=['Sending your request','Creating your image','Adding the finishing details'][Math.min(ST.step,2)]},5000);
 }
 async function stRun(){
   if(ST.busy)return; ST.err='';

@@ -39,3 +39,7 @@ new_sqlite_classes = ["Quota"]
 #   npx wrangler secret put BRIA_API_TOKEN
 #   npx wrangler secret put TURNSTILE_SECRET
 #   npx wrangler secret put IP_SALT
+
+[observability]
+enabled = true
+head_sampling_rate = 1

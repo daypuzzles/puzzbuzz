@@ -187,6 +187,7 @@ async function storeResult(env, resultUrl, kind) {
 /* ------------------------------------------------------------------ */
 async function handleApi(req, env, url, ip) {
   const path = url.pathname;
+  const T = { t0: Date.now() };
   const body = await req.json().catch(() => { throw new HttpError(400, 'bad_input', 'Invalid request.'); });
 
   // Validate first (cheap, no cost to anyone).
@@ -223,7 +224,9 @@ async function handleApi(req, env, url, ip) {
     throw new HttpError(404, 'not_found', 'Not found.');
   }
 
+  T.parsed = Date.now() - T.t0;
   await verifyTurnstile(env, body.turnstile, ip, req.headers.get('Origin'));
+  T.turnstile = Date.now() - T.t0;
 
   // Charge the budgets, refund on any failure so visitors never pay for our errors.
   const ipKey = 'ip:' + (await sha256Hex((env.IP_SALT || '') + ip)).slice(0, 32);
@@ -234,10 +237,15 @@ async function handleApi(req, env, url, ip) {
   if (!g.ok) { await charge(env, ipKey, perIp, -1); throw new HttpError(503, 'site_busy', 'Our AI studio is at capacity today. Please try again tomorrow.'); }
 
   try {
+    T.charged = Date.now() - T.t0;
     const resultUrl = await plan.run();
+    T.bria = Date.now() - T.t0;
     const id = await storeResult(env, resultUrl, plan.kind);
+    T.stored = Date.now() - T.t0;
+    console.log(JSON.stringify({ evt: 'api_ok', kind: plan.kind, template: body.template || null, ms: T }));
     return json({ id, url: `${url.origin}/img/${id}`, kind: plan.kind, remaining: Math.max(0, perIp - a.used) });
   } catch (e) {
+    console.log(JSON.stringify({ evt: 'api_fail', kind: plan.kind, template: body.template || null, code: e && e.code, status: e && e.status, msg: e && e.message, ms: T, total: Date.now() - T.t0 }));
     await Promise.allSettled([charge(env, ipKey, perIp, -1), charge(env, 'global', global, -1)]);
     throw e;
   }

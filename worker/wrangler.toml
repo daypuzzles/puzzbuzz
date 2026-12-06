@@ -3,6 +3,8 @@ main = "src/index.js"
 compatibility_date = "2026-11-01"
 # Keep the attack surface small: no per-version preview URLs.
 preview_urls = false
+# Serve the API from our own domain (needs dreamypuzzles.com on Cloudflare DNS).
+routes = [{ pattern = "api.dreamypuzzles.com", custom_domain = true }]
 
 # ---- Non-secret settings (safe to commit) ----
 [vars]

@@ -45,6 +45,8 @@ for sid in styles:
 open(os.path.join(ROOT, '404.html'), 'w').write(re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex, nofollow">', base, 1))
 sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{p if p != "/" else "/"}</loc></url>\n' for p in public) + '</urlset>\n'
 open(os.path.join(ROOT, 'sitemap.xml'), 'w').write(sitemap)
-robots = (f'User-agent: *\nAllow: /\nDisallow: /my-puzzles\nDisallow: /editor/\n\nSitemap: {SITE}/sitemap.xml\n' if LAUNCH else 'User-agent: *\nDisallow: /\n')
+AI_BOTS = ['GPTBot','ChatGPT-User','OAI-SearchBot','ClaudeBot','anthropic-ai','Claude-Web','CCBot','Google-Extended','PerplexityBot','Bytespider','Amazonbot','Applebot-Extended','FacebookBot','meta-externalagent','cohere-ai','Diffbot','ImagesiftBot','omgili']
+ai_block = ''.join(f'User-agent: {b}\nDisallow: /\n\n' for b in AI_BOTS)
+robots = (ai_block + f'User-agent: *\nAllow: /\nDisallow: /my-puzzles\nDisallow: /editor/\n\nSitemap: {SITE}/sitemap.xml\n' if LAUNCH else 'User-agent: *\nDisallow: /\n')
 open(os.path.join(ROOT, 'robots.txt'), 'w').write(robots)
 print(('LAUNCH' if LAUNCH else 'PRELAUNCH'), 'build:', len(public), 'public routes; styles:', len(styles))

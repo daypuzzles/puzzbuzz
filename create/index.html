@@ -908,7 +908,7 @@ async function applyStyle(styleId,photo){
   }
   catch(e){
     clearInterval(tick);if(e.message==='closed'||S.pend.cancelled)return;
-    styleModal(`<p class="font-bold text-[#B33A2B]">That did not work</p><p class="text-sm mt-1">${escH(e.message)}</p><div class="grid gap-2 mt-4"><button type="button" data-act="styleretry" class="btn-primary">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 font-semibold hover:border-ink">Use my original photo</button></div>`);
+    styleModal(`<p class="font-bold text-[#B33A2B]">That did not work</p><p class="text-sm mt-1">${escH(e.message)}</p>${e.detail?`<p class="text-[11px] text-muted-brown mt-2 break-words select-all">${escH(e.detail)}</p>`:''}<div class="grid gap-2 mt-4"><button type="button" data-act="styleretry" class="btn-primary">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 font-semibold hover:border-ink">Use my original photo</button></div>`);
   }
 }
 function startGen(styleId,photo){
@@ -1006,8 +1006,8 @@ async function stCall(kind,body,stage=()=>{}){
   if(!API.url){await new Promise(r=>setTimeout(r,2200));return demoResult(kind,body)}
   stage('human');
   const token=await stToken();
-  stage('sent');
-  let r;try{r=await fetch(API.url.replace(/\/$/,'')+'/api/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,turnstile:token}),signal:AbortSignal.timeout(130000)})}catch(e){throw new Error(e&&e.name==='TimeoutError'?'That took too long. Please try again.':'We could not reach the server. Please check your connection and try again.')}
+  stage('sent');const t0=Date.now();
+  let r;try{r=await fetch(API.url.replace(/\/$/,'')+'/api/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,turnstile:token}),signal:AbortSignal.timeout(130000)})}catch(e){const t1=Date.now();let h='fail';try{const hr=await fetch(API.url.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(8000)});h='ok '+hr.status}catch(e2){h=(e2&&e2.name)+': '+(e2&&e2.message)}const er=new Error(e&&e.name==='TimeoutError'?'That took too long. Please try again.':'We could not reach the server. Please check your connection and try again.');er.detail='Debug: '+(e&&e.name)+': '+(e&&e.message)+' | after '+Math.round((t1-t0)/1000)+'s | health: '+h+' | origin '+location.origin+' | '+(navigator.onLine?'online':'offline');throw er}
   stage('received');
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.message||'Something went wrong. Please try again.');

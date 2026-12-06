@@ -24,16 +24,15 @@ const IMG_MAGIC = [
 ];
 
 /* Templates live on the server so visitors cannot smuggle arbitrary text through them. */
-const KEEP = 'Keep the same subject, face, pose and identity unchanged. Photorealistic, high detail. ';
+const KEEP = 'Keep the same subject, face, pose and identity unchanged. ';
 const TEMPLATES = {
-  xmas: KEEP + 'Transform the scene into a warm Christmas portrait: a red Santa hat on the subject, twinkling lights, a decorated tree and soft snow in the background.',
-  royal: KEEP + 'Restyle as a royal oil-painting portrait: regal costume, velvet drapes, golden frame lighting.',
-  astronaut: KEEP + 'Dress the subject in a white astronaut suit floating in space with stars and a planet behind.',
+  dream: KEEP + 'Restyle with a hazy, dreamy photographic look: soft diffused light, a gentle glow and pastel haze.',
+  studio: KEEP + 'Restyle as a professional studio portrait photograph: clean backdrop, soft key light, sharp natural detail.',
+  heirloom: KEEP + 'Restyle as a classic oil-painting portrait with rich colors, painterly brushwork and warm gallery lighting.',
+  watercolor: KEEP + 'Restyle as a delicate watercolor painting on textured paper with soft washes of color.',
   storybook: KEEP + 'Restyle as a warm children\'s storybook illustration with soft painterly colors.',
-  watercolor: KEEP + 'Restyle as a delicate watercolor painting on textured paper.',
-  cozy: KEEP + 'Place the subject in a cozy living room by a fireplace with warm light and soft blankets.',
-  superhero: KEEP + 'Dress the subject as a playful superhero with a cape in a bright comic-style city sky.',
-  explorer: KEEP + 'Dress the subject as an adventurous explorer in a lush jungle with a map and binoculars.',
+  cartoon3d: KEEP + 'Restyle as a charming 3D animated-style render with soft studio lighting and bright, friendly colors.',
+  holiday: KEEP + 'Place the subject in a warm holiday scene with twinkling lights, a decorated tree and soft snow.',
 };
 
 /* Light first-line filter. Bria applies its own moderation too; this is a family/kids store. */
@@ -136,7 +135,7 @@ function checkUpload(env, dataUrl) {
 /* ------------------------------------------------------------------ */
 async function bria(env, path, payload, { sync = true, timeoutMs = 100000 } = {}) {
   if (!env.BRIA_API_TOKEN) throw new HttpError(500, 'server_config', 'Server is not configured.');
-  const headers = { 'content-type': 'application/json', api_token: env.BRIA_API_TOKEN, 'User-Agent': 'Puzzbuzz-Worker/1.0' };
+  const headers = { 'content-type': 'application/json', api_token: env.BRIA_API_TOKEN, 'User-Agent': 'DreamyPuzzles-Worker/1.0' };
   const deadline = Date.now() + timeoutMs;
   const call = async (url, init) => {
     const r = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())) });

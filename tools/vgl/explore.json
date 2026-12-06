@@ -1,0 +1,54 @@
+{
+  "short_description": "A toddler dressed in a white astronaut suit with a helmet stands next to a handmade cardboard rocket ship in a child's bedroom with space-themed wallpaper, waving cheerfully at the camera.",
+  "objects": [
+    {
+      "description": "A toddler posing as an astronaut, wearing a white jumpsuit and a plastic helmet, waving with a joyful expression.",
+      "location": "center-left foreground",
+      "relationship": "Standing beside the cardboard rocket ship",
+      "relative_size": "large within frame",
+      "shape_and_color": "human figure, predominantly white",
+      "texture": "soft fabric jumpsuit, hard plastic helmet",
+      "appearance_details": "Wearing patches on the chest, dark shoes, and a large rounded helmet framing a smiling face.",
+      "pose": "Standing upright with right hand raised in a wave",
+      "expression": "joyful smile",
+      "clothing": "white astronaut jumpsuit with patches and dark boots",
+      "action": "waving",
+      "gender": "male",
+      "skin_tone_and_texture": "fair skin, smooth texture",
+      "orientation": "facing forward"
+    },
+    {
+      "description": "A tall, handmade rocket ship constructed from stacked cardboard boxes, painted and decorated with paper portholes and an American flag.",
+      "location": "center-right foreground",
+      "relationship": "Standing upright next to the toddler",
+      "relative_size": "large within frame",
+      "shape_and_color": "vertical cylindrical structure with a conical top, brown and white",
+      "texture": "rough cardboard",
+      "appearance_details": "Features circular portholes drawn on, a conical cardboard roof, and red cardboard fins at the base.",
+      "number_of_objects": 1,
+      "orientation": "vertical"
+    }
+  ],
+  "background_setting": "A child's bedroom featuring dark blue wallpaper patterned with glowing stars, planets, and constellations. A wooden bed with star-patterned bedding is visible in the background left, alongside a bedside table with a glowing lamp and a shelving unit filled with toys and books on the right.",
+  "lighting": {
+    "conditions": "warm indoor ambient lighting",
+    "direction": "front-lit from the left",
+    "shadows": "soft, subtle shadows cast on the wooden floor"
+  },
+  "aesthetics": {
+    "composition": "medium shot, centered subject arrangement",
+    "color_scheme": "deep blues contrasted with warm browns, whites, and golden yellows",
+    "mood_atmosphere": "playful, imaginative, and cozy",
+    "aesthetic_score": "very high",
+    "preference_score": "very high"
+  },
+  "photographic_characteristics": {
+    "depth_of_field": "shallow, keeping the background slightly soft while the toddler and rocket are in sharp focus",
+    "focus": "sharp focus on the subject",
+    "camera_angle": "eye-level",
+    "lens_focal_length": "standard lens (e.g., 50mm)"
+  },
+  "style_medium": "photograph",
+  "context": "This is a staged portrait capturing a child's imaginative play in a creatively decorated bedroom setting.",
+  "artistic_style": "realistic"
+}

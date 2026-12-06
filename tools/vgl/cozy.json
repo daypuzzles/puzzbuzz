@@ -1,0 +1,50 @@
+{
+  "short_description": "A close-up photograph of a tricolor beagle puppy resting in a chunky knit cream blanket near a rustic wooden window during golden hour.",
+  "objects": [
+    {
+      "description": "A young tricolor beagle puppy with expressive dark eyes, long floppy ears, and soft folded paws resting on a knitted blanket.",
+      "location": "center foreground",
+      "relationship": "main subject",
+      "relative_size": "large within frame",
+      "shape_and_color": "organic curved shape, tricolor black, white, and tan",
+      "texture": "furry",
+      "appearance_details": "soft fur, moist black nose, soulful dark eyes looking directly at the camera",
+      "pose": "lying down with paws tucked underneath",
+      "expression": "curious and gentle",
+      "action": "resting",
+      "orientation": "facing forward"
+    },
+    {
+      "description": "A heavy, chunky knit cream-colored woolen blanket draped around the puppy.",
+      "location": "bottom and middle foreground",
+      "relationship": "surrounding the puppy",
+      "relative_size": "large within frame",
+      "shape_and_color": "irregular wavy folds, off-white cream color",
+      "texture": "rough",
+      "appearance_details": "thick yarn braids and textured knit pattern",
+      "orientation": "draped"
+    }
+  ],
+  "background_setting": "A cozy rustic indoor space next to a weathered wooden-framed window, revealing a warm sunlit exterior.",
+  "lighting": {
+    "conditions": "golden hour",
+    "direction": "side-lit from right",
+    "shadows": "soft, warm shadows cast across the blanket and window sill"
+  },
+  "aesthetics": {
+    "composition": "close-up shot, centered focus on the puppy",
+    "color_scheme": "warm earth tones, cream, rich browns, and golden amber",
+    "mood_atmosphere": "warm, cozy, peaceful, and endearing",
+    "aesthetic_score": "very high",
+    "preference_score": "very high"
+  },
+  "photographic_characteristics": {
+    "depth_of_field": "shallow",
+    "focus": "sharp focus on the puppy's face and eyes",
+    "camera_angle": "eye-level with the puppy",
+    "lens_focal_length": "portrait lens (e.g., 50mm-85mm)"
+  },
+  "style_medium": "photograph",
+  "context": "This is a heartwarming pet portrait photograph suitable for a calendar, greeting card, or pet care magazine feature.",
+  "artistic_style": "realistic"
+}

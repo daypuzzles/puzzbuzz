@@ -249,6 +249,7 @@ const BOXES = [
   { id:'black', name:'Black box',  bg:'#1c1a18', ring:'' },
   { id:'white', name:'White box',  bg:'#f7f5f2', ring:'ring-1 ring-black/5' },
   { id:'kraft', name:'Kraft box',  bg:'linear-gradient(135deg,#E8D3AD,#D9BD8E 50%,#C9A874)', ring:'' },
+  { id:'bare',  name:'No box',     bg:'transparent', ring:'' },
   { id:'tin',   name:'Metal tin',  bg:'linear-gradient(135deg,#e5e7ea,#b9bec4 45%,#eceef0)', ring:'' },
 ];
 const EDGES = [ {id:0,name:'None',pad:0},{id:1,name:'Shallow',pad:4},{id:2,name:'Medium',pad:8},{id:3,name:'Deep',pad:13} ];
@@ -346,7 +347,7 @@ function cutOverlay(W,H,pc,cap,emb){
 // Whole puzzle: box border + art + cut lines.  art = svg string
 function puzzleHTML(art,{orient='portrait',pc=252,box='black',edge=1,cls='',cap=12,emb=false}={}){
   const b=BOXES.find(x=>x.id===box)||BOXES[0], pad=EDGES[edge]?.pad??4, [W,H]=orient==='portrait'?[300,400]:[400,300];
-  return `<div class="relative ${b.ring} ${cls} puzzle-shadow" style="background:${b.bg};padding:2.5%;border-radius:${box==='tin'?'10px':'3px'};aspect-ratio:${W}/${H}${emb?';box-shadow:0 1px 0 rgba(0,0,0,.28),0 2px 0 rgba(0,0,0,.22),0 3px 0 rgba(0,0,0,.16),0 22px 30px -10px rgba(31,26,20,.5),inset 0 1px 0 rgba(255,255,255,.35)':''}"><div class="relative w-full h-full overflow-hidden" style="background:#fff;padding:${pad/3}%"><div class="relative w-full h-full overflow-hidden">${art}${cutOverlay(W,H,pc,cap,emb)}</div></div></div>`;
+  return `<div class="relative ${b.ring} ${cls} puzzle-shadow" style="background:${b.bg};padding:${box==='bare'?0:2.5}%;border-radius:${box==='tin'?'10px':box==='bare'?'1px':'3px'};aspect-ratio:${W}/${H}${emb?';box-shadow:0 1px 0 rgba(0,0,0,.28),0 2px 0 rgba(0,0,0,.22),0 3px 0 rgba(0,0,0,.16),0 22px 30px -10px rgba(31,26,20,.5),inset 0 1px 0 rgba(255,255,255,.35)':''}"><div class="relative w-full h-full overflow-hidden" style="background:${box==='bare'?'transparent':'#fff'};padding:${box==='bare'?0:pad/3}%"><div class="relative w-full h-full overflow-hidden">${art}${cutOverlay(W,H,pc,cap,emb)}</div></div></div>`;
 }
 const styleArt=(st,o={})=>motifArt(st,{w:o.orient==='landscape'?400:300,h:o.orient==='landscape'?300:400,variant:o.variant||0});
 
@@ -595,7 +596,7 @@ function viewEditor(id){
   <div class="py-2.5 flex justify-center gap-4 sm:gap-8 text-[11px] sm:text-xs text-muted-brown shrink-0">${[['truck','Free shipping'],['check','Easy storage box'],['shield','30-day guarantee']].map(t=>`<span class="flex items-center gap-1.5">${ic(t[0],'w-3.5 h-3.5')}${t[1]}</span>`).join('')}</div>
   <main class="flex-1 overflow-auto pb-32"><div id="canvas" class="flex gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar px-[13vw] sm:px-0 sm:justify-center py-4 min-h-full items-center"></div></main>
   <div class="fixed bottom-4 inset-x-0 z-30 flex justify-center pointer-events-none"><div class="pointer-events-auto bg-white rounded-2xl border border-border/50 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.22)] px-2 py-2 flex items-center gap-1">
-   ${[['size','Size','sizeI'],['box','Box','box'],['edge','Border','border'],['room','Preview','room']].map(t=>`<button data-sheet="${t[0]}" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-semibold hover:text-gold ${S.sheet===t[0]?'text-gold':''}">${ic(t[2])}${t[1]}</button>`).join('')}<span class="w-px h-8 bg-border mx-1"></span>
+   ${[['size','Size','sizeI'],['room','Preview','room']].map(t=>`<button data-sheet="${t[0]}" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-semibold hover:text-gold ${S.sheet===t[0]?'text-gold':''}">${ic(t[2])}${t[1]}</button>`).join('')}<span class="w-px h-8 bg-border mx-1"></span>
    <a href="/create" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-semibold hover:text-gold"><span class="w-6 h-6 rounded-full bg-gold/20 flex items-center justify-center">${ic('plus','w-4 h-4')}</span>Create</a></div></div>
   <div id="sheet"></div></div>`;
 }
@@ -622,28 +623,35 @@ function sheetHTML(){
   if(sheet==='edge'){title='Choose border';body=`<div class="flex gap-3 overflow-x-auto no-scrollbar">${EDGES.map(e=>card(e.id===c.edge,`<div class="w-14 h-[72px] mb-2">${puzzleHTML(styleArt(STYLES[14]),{pc:110,box:c.box,edge:e.id,cap:5,cls:'h-full'})}</div><span class="text-xs font-semibold ${e.id===c.edge?'text-gold':''}">${e.name}</span>`,`data-edge="${e.id}"`)).join('')}</div>`}
   return `<div data-sheet="" class="fixed inset-0 z-40 bg-black/20"></div><div class="fixed bottom-0 inset-x-0 z-50"><div class="mx-auto w-full sm:w-fit bg-white rounded-t-2xl sm:rounded-2xl sm:mb-4 shadow-[0_-6px_30px_rgba(0,0,0,0.15)] px-4 pt-4 pb-5 max-w-full"><div class="flex justify-between mb-3"><span class="text-sm font-semibold">${title}</span><button data-sheet="" class="text-gold font-semibold text-sm">Done</button></div>${body}${sheet==='size'&&o.est?`<p class="text-[10px] text-muted-brown mt-2">Some per-size prices are estimates until live Printify pricing is connected.</p>`:''}</div></div>`;
 }
-function roomHTML(art){
-  const c=S.cfg, por=c.orient==='portrait';
-  return `<div class="relative w-full aspect-square overflow-hidden" style="background:linear-gradient(#F1E8D8,#E3D6BF)">
-   <div class="absolute inset-0" style="background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.55),rgba(255,255,255,0) 60%)"></div>
-   <div class="absolute inset-x-0" style="top:76%;height:3%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.12)"></div>
-   <div class="absolute inset-x-0 bottom-0" style="top:79%;background:repeating-linear-gradient(90deg,#9A7650 0 11%,#8B6944 11% 11.4%,#A07C55 11.4% 22%),#8f6d48"><div class="absolute inset-0" style="background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0) 40%)"></div></div>
-   <div class="absolute rounded-[50%]" style="left:20%;width:60%;top:86%;height:12%;background:repeating-radial-gradient(ellipse,#FF6B57 0 6%,#FFB703 6% 9%,#FFF6E5 9% 12%);opacity:.9;box-shadow:0 4px 10px rgba(0,0,0,.25)"></div>
-   <svg class="absolute" style="left:15%;width:70%;top:55%" viewBox="0 0 100 42" aria-hidden="true"><rect x="6" y="6" width="88" height="24" rx="9" fill="#2A9D93"/><rect x="14" y="9" width="35" height="17" rx="6" fill="#3CC4B7"/><rect x="51" y="9" width="35" height="17" rx="6" fill="#3CC4B7"/><rect x="0" y="16" width="15" height="22" rx="7" fill="#238A81"/><rect x="85" y="16" width="15" height="22" rx="7" fill="#238A81"/><rect x="12" y="22" width="76" height="14" rx="5" fill="#34B5A8"/><rect x="10" y="37" width="4" height="5" rx="1" fill="#5b4026"/><rect x="86" y="37" width="4" height="5" rx="1" fill="#5b4026"/></svg>
-   <svg class="absolute" style="left:3%;width:12%;top:47%" viewBox="0 0 60 90" aria-hidden="true"><path d="M30 90V45" stroke="#3b5d3a" stroke-width="3"/><path d="M30 60C10 55 5 35 12 20c10 8 16 20 18 40zM30 55C50 48 56 30 48 14c-12 8-17 22-18 41zM30 45C28 25 30 10 30 2c8 12 8 30 0 43z" fill="#4f7a4c"/><rect x="16" y="76" width="28" height="14" rx="3" fill="#a05a3a"/></svg>
-   <div class="absolute" style="right:5%;top:38%;width:9%"><div class="mx-auto rounded-t-full" style="width:100%;height:0;padding-bottom:70%;background:#FFE9A8;box-shadow:0 0 40px 18px rgba(255,200,80,.45)"></div><div class="mx-auto" style="width:5%;height:62%;min-height:48px;background:#5b4026;position:relative;top:-1px"></div></div>
-   <div class="absolute left-1/2 -translate-x-1/2" style="top:${por?'9%':'14%'};width:${por?'31%':'46%'}"><div class="absolute left-1/2 -translate-x-1/2 -top-[5%] w-[60%] h-[8%] border-t-2 border-black/40 rounded-t-full"></div><div style="filter:drop-shadow(0 12px 12px rgba(40,25,10,.38)) drop-shadow(0 2px 2px rgba(0,0,0,.3))">${art}</div></div></div>`;
+function loosePiece(photo,i,x,y,r,sz){
+  const id='lp'+(uid++);
+  return `<svg class="absolute" style="left:${x}%;top:${y}%;width:${sz}%;transform:rotate(${r}deg);filter:drop-shadow(1px 3px 2px rgba(35,20,8,.5))" viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="${id}"><path d="${MARK_D}"/></clipPath></defs><g clip-path="url(#${id})"><image href="${photo}" x="${-i*34}" y="${-i*26}" width="170" height="226" preserveAspectRatio="xMidYMid slice"/></g><path d="${MARK_D}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1"/></svg>`;
+}
+/* The finished puzzle lying flat on a table, next to its box, a few loose pieces and a mug (top-down view). */
+function roomHTML(art,flat='',photo='',boxId='black'){
+  const c=S.cfg, por=c.orient==='portrait', b=BOXES.find(x=>x.id===boxId)||BOXES[0], tin=boxId==='tin';
+  const pz=por?{l:10,t:11,w:40}:{l:7,t:9,w:56}, bx=por?{l:60,t:14,w:30}:{l:56,t:58,w:36};
+  const pcs=photo?[[0,50,68,28,10],[1,68,74,-34,9],[2,34,76,70,9],[3,80,62,12,9]]:[];
+  return `<div class="relative w-full aspect-square overflow-hidden" style="background:repeating-linear-gradient(90deg,#B68B5E 0 17%,#A57A50 17% 17.5%,#BC9264 17.5% 33%,#A97F55 33% 33.5%,#B98F62 33.5% 50%,#A27850 50% 50.5%,#BE9467 50.5% 67%,#AA7F56 67% 67.5%,#B88D60 67.5% 84%,#A57A50 84% 84.5%,#BB9164 84.5% 100%)">
+   <div class="absolute inset-0" style="background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 2px,rgba(0,0,0,.03) 2px 4px)"></div>
+   <div class="absolute inset-0" style="background:radial-gradient(ellipse at 45% 40%,rgba(255,240,215,.35),rgba(255,240,215,0) 55%),radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(40,22,8,.35))"></div>
+   <div class="absolute" style="left:${pz.l}%;top:${pz.t}%;width:${pz.w}%;transform:rotate(-3deg);filter:drop-shadow(0 10px 9px rgba(35,20,8,.45)) drop-shadow(0 1px 1px rgba(0,0,0,.45))">${art}</div>
+   ${flat?`<div class="absolute" style="left:${bx.l}%;top:${bx.t}%;width:${bx.w}%;transform:rotate(5deg);filter:drop-shadow(0 9px 8px rgba(35,20,8,.45))"><div style="background:${b.bg};padding:5%;border-radius:${tin?'10px':'3px'};box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"><div style="aspect-ratio:${por?'3/4':'4/3'};overflow:hidden;border-radius:1px">${flat}</div><div style="height:7%;min-height:7px;margin-top:5%;background:rgba(255,255,255,.85);border-radius:1px;display:flex;align-items:center;justify-content:center;font:700 clamp(6px,1.4vw,10px)/1 Fredoka,sans-serif;color:#1B1B3A;padding:3% 0">${BRAND}</div></div></div>`:''}
+   ${pcs.map(q=>loosePiece(photo,...q)).join('')}
+   <div class="absolute rounded-full" style="right:6%;bottom:6%;width:11%;aspect-ratio:1;background:radial-gradient(circle at 50% 50%,#3a2314 0 38%,#E9E3D8 40% 58%,#d6cfc2 60%);box-shadow:0 6px 8px rgba(35,20,8,.45)"></div>
+  </div>`;
 }
 function openRoom(){
   const p=S.portraits.find(x=>x.id===S.route.split('/')[2]),c=S.cfg,o=opt(c.opt);
-  const art=puzzleHTML(photoArt(p,{orient:c.orient,w:c.orient==='portrait'?300:400,h:c.orient==='portrait'?400:300,variant:c.variant}),{orient:c.orient,pc:o.pc,box:c.box,edge:c.edge,cap:14});
-  modal(`<div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden relative"><button data-act="closemodal" aria-label="Close" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/80 flex items-center justify-center">${ic('x','w-4 h-4')}</button>${roomHTML(art)}<div class="p-4 flex justify-between items-center"><span class="text-sm text-muted-brown">${o.pc} pieces · ${c.orient} · ${BOXES.find(b=>b.id===c.box).name}</span><button data-act="addcart" class="btn-primary !w-auto !h-10">Add to cart · ${money(price())}</button></div></div>`);
+  const flat=photoArt(p,{orient:c.orient,w:c.orient==='portrait'?300:400,h:c.orient==='portrait'?400:300,variant:c.variant});
+  const art=puzzleHTML(flat,{orient:c.orient,pc:o.pc,box:'bare',edge:0,cap:14});
+  modal(`<div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden relative"><button data-act="closemodal" aria-label="Close" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/80 flex items-center justify-center">${ic('x','w-4 h-4')}</button>${roomHTML(art,flat,p.photo,c.box)}<div class="p-4 flex justify-between items-center"><span class="text-sm text-muted-brown">${o.pc} pieces · ${c.orient} · ${BOXES.find(b=>b.id===c.box).name}</span><button data-act="addcart" class="btn-primary !w-auto !h-10">Add to cart · ${money(price())}</button></div></div>`);
 }
 function modal(inner,z='z-[80]'){ $('#overlays').insertAdjacentHTML('beforeend',`<div data-modal class="fixed inset-0 ${z} p-4 bg-black/50 backdrop-blur-sm flex items-center justify-center">${inner}</div>`) }
 function popup(){
   const p=S.portraits.find(x=>x.id===S.route.split('/')[2]); if(!p||S.popupShown)return; S.popupShown=true;
-  const art=puzzleHTML(photoArt(p,{variant:S.cfg.variant}),{pc:252,box:'black',cap:12});
-  modal(`<div class="max-w-md w-full bg-[#FFFDF7] rounded-2xl shadow-2xl overflow-hidden relative"><button data-act="closemodal" aria-label="Close" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/80 flex items-center justify-center">${ic('x','w-4 h-4')}</button><div class="max-h-[42vh] overflow-hidden">${roomHTML(art)}</div>
+  const flat=photoArt(p,{variant:S.cfg.variant}),art=puzzleHTML(flat,{pc:252,box:'bare',edge:0,cap:12});
+  modal(`<div class="max-w-md w-full bg-[#FFFDF7] rounded-2xl shadow-2xl overflow-hidden relative"><button data-act="closemodal" aria-label="Close" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/80 flex items-center justify-center">${ic('x','w-4 h-4')}</button><div class="max-h-[42vh] overflow-hidden">${roomHTML(art,flat,p.photo,'black')}</div>
    <div class="px-5 py-5 sm:px-7 sm:py-6 text-center"><span class="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-green-600/15 text-green-700 text-[11px] font-bold uppercase mb-3">${ic('tag','w-3.5 h-3.5')}Exclusive offer</span><h2 class="font-bold text-2xl sm:text-3xl">Get <span class="text-gold">10% off</span> your first puzzle</h2><p class="text-cream/70 text-sm mt-1 mb-4">Enter your email and we'll send your code.</p>
    <div class="relative mb-3"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-brown">${ic('mail','w-5 h-5')}</span><input id="popEmail" type="email" placeholder="you@email.com" class="w-full h-12 pl-10 rounded-xl border border-muted-brown/25 focus:border-gold/60 focus:ring-1 focus:ring-gold/30 outline-none"></div>
    <button id="popBtn" data-act="popsubmit" disabled class="btn-primary !h-12">Claim my 10% off</button><p class="text-xs text-muted-brown mt-3 flex items-center justify-center gap-1.5">${ic('lock','w-3.5 h-3.5')}No spam. Unsubscribe anytime.</p></div></div>`,'z-[60]');
@@ -849,6 +857,8 @@ document.addEventListener('click',e=>{
   if(a==='drawer'){S.drawer=!S.drawer;setOverlay(S.drawer?drawer():'')}
   else if(a==='cart'){S.cartOpen=!S.cartOpen;S.drawer=false;setOverlay(S.cartOpen?cartOverlay():'');document.body.style.overflow=S.cartOpen?'hidden':''}
   else if(a==='upload'){$('#file').click()}
+  else if(a==='styleretry'&&S.pend){applyStyle(S.pend.styleId,S.pend.photo)}
+  else if(a==='styleorig'&&S.pend){startGen(S.pend.styleId,S.pend.photo)}
   else if(a==='sample'){startGen(t.dataset.style,sampleDataURL(t.dataset.style))}
   else if(a==='addcart'){const c=S.cfg,o=opt(c.opt);S.cart.push({pid:S.route.split('/')[2],opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost)});save();document.querySelectorAll('[data-modal]').forEach(m=>m.remove());S.sheet=null;toast('Added to cart');refreshChrome();drawCanvas();$('#sheet').innerHTML='';S.cartOpen=true;setOverlay(cartOverlay());document.body.style.overflow='hidden'}
   else if(a==='closemodal'){t.closest('[data-modal]').remove()}
@@ -857,7 +867,7 @@ document.addEventListener('click',e=>{
   else if(a==='fakelogin'){e.preventDefault()}
   else if(t.dataset.rm!==undefined){S.cart.splice(+t.dataset.rm,1);save();setOverlay(cartOverlay());refreshChrome()}
   else if(t.dataset.q){chatAsk(t.dataset.q)}
-  else if(t.dataset.opt){S.cfg.opt=t.dataset.opt;const o=opt(S.cfg.opt);if(o.prod==='tin')S.cfg.box='tin';else if(S.cfg.box==='tin')S.cfg.box='black';drawCanvas();$('#sheet').innerHTML=sheetHTML()}
+  else if(t.dataset.opt){S.cfg.opt=t.dataset.opt;const o=opt(S.cfg.opt);S.cfg.box=(PRODUCTS.find(x=>x.id===o.prod)||{}).box||'black';S.cfg.edge=1;drawCanvas();$('#sheet').innerHTML=sheetHTML()}
   else if(t.dataset.box){S.cfg.box=t.dataset.box;drawCanvas();$('#sheet').innerHTML=sheetHTML()}
   else if(t.dataset.edge){S.cfg.edge=+t.dataset.edge;drawCanvas();$('#sheet').innerHTML=sheetHTML()}
   else if(t.dataset.orient){S.cfg.orient=t.dataset.orient;drawCanvas();$('#sheet').innerHTML=sheetHTML()}
@@ -866,13 +876,29 @@ document.addEventListener('click',e=>{
   if(a==='drawer'||a==='cart'){const nv=document.getElementById('nav')}
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='file'&&e.target.files[0]){const f=e.target.files[0],st=S.route.split('/')[2],rd=new FileReader();rd.onload=()=>downscale(rd.result,u=>startGen(st,u));rd.readAsDataURL(f)}
+  if(e.target.id==='file'&&e.target.files[0]){const f=e.target.files[0],st=S.route.split('/')[2],rd=new FileReader();rd.onload=()=>downscale(rd.result,u=>applyStyle(st,u));rd.readAsDataURL(f)}
   if(e.target.id==='sort'){sortNew=e.target.value==='new';route()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='popEmail')$('#popBtn').disabled=!/^\S+@\S+\.\S+$/.test(e.target.value)});
 document.addEventListener('submit',e=>{if(e.target.id==='chatForm'){e.preventDefault();const v=$('#chatIn').value.trim();if(v){chatAsk(v);$('#chatIn').value=''}}});
 function downscale(src,cb){const im=new Image();im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.85))};im.src=src}
 function sampleDataURL(styleId){const st=STYLES.find(s=>s.id===styleId),base={...st,xmas:false,hat:false,noImg:true,p:P('#f3ecdf','#e0d3ba',st.p.a,st.p.b,st.p.c)};const svg=motifArt(base,{w:600,h:600}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" ');return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+/* Style funnel: the photo goes to the server, which restyles it with that style's stored recipe (built from Bria VGL).
+   AI_STYLES lists the styles that have a recipe (kept in sync by tools/sync_styles.py). Others use the photo as-is. */
+const AI_STYLES=new Set(['balloon', 'bathtub', 'cartoon', 'cozy', 'dino', 'explore', 'fam', 'hero', 'popart', 'rainbow', 'reindeer', 'royal', 'santapaws', 'sketch', 'snowkid', 'story', 'tree', 'ugly', 'whisk', 'xfam']);
+function styleModal(inner){document.querySelectorAll('[data-styling]').forEach(m=>m.closest('[data-modal]')?.remove());modal(`<div data-styling class="bg-paper rounded-lg border-[3px] border-ink max-w-sm w-full p-6 text-center" role="status" aria-live="polite">${inner}<div id="tsBox" class="mt-2"></div></div>`,'z-[85]')}
+async function applyStyle(styleId,photo){
+  S.pend={styleId,photo};
+  if(!API.url||!AI_STYLES.has(styleId))return startGen(styleId,photo);
+  const st=STYLES.find(x=>x.id===styleId)||{name:'chosen'};
+  styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">Creating your ${escH(st.name)} look</p><div class="w-full h-2 rounded-full bg-ink/10 mt-4 overflow-hidden"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:6%;transition:width 24s cubic-bezier(.1,.6,.3,1)"></div></div><p class="text-xs text-muted-brown mt-3">This usually takes 10 to 30 seconds. Please keep this window open.</p>`);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=document.getElementById('stBar2');if(b)b.style.width='92%'}));
+  try{const out=await stCall('edit',{image:photo,template:styleId});startGen(styleId,out.url)}
+  catch(e){
+    if(e.message==='closed')return;
+    styleModal(`<p class="font-bold text-[#B33A2B]">That did not work</p><p class="text-sm mt-1">${escH(e.message)}</p><div class="grid gap-2 mt-4"><button type="button" data-act="styleretry" class="btn-primary">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 font-semibold hover:border-ink">Use my original photo</button></div>`);
+  }
+}
 function startGen(styleId,photo){
   const p={id:'p'+Date.now(),styleId,photo,created:Date.now()};S.portraits.push(p);save();
   document.querySelectorAll('[data-modal]').forEach(m=>m.remove());

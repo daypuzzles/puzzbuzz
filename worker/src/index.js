@@ -17,6 +17,8 @@
 const BRIA = 'https://engine.prod.bria-api.com';
 const ID_RE = /^[a-f0-9]{32}$/;
 const ASPECTS = new Set(['1:1', '3:4', '4:3', '2:3', '3:2']);
+import STYLE_RECIPES from './style_recipes.json';
+
 const IMG_MAGIC = [
   { type: 'image/jpeg', ok: b => b[0] === 0xff && b[1] === 0xd8 },
   { type: 'image/png', ok: b => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
@@ -194,9 +196,11 @@ async function handleApi(req, env, url, ip) {
     const aspect = ASPECTS.has(body.aspect) ? body.aspect : '3:4';
     plan = { kind: 'generate', run: () => bria(env, '/v2/image/generate', { prompt, aspect_ratio: aspect }) };
   } else if (path === '/api/edit') {
-    let instruction;
+    let instruction, seed;
     if (body.template != null) {
-      instruction = TEMPLATES[body.template];
+      const recipe = Object.hasOwn(STYLE_RECIPES, body.template) ? STYLE_RECIPES[body.template] : null;
+      instruction = Object.hasOwn(TEMPLATES, body.template) ? TEMPLATES[body.template] : recipe?.instruction;
+      seed = recipe?.seed;
       if (!instruction) throw new HttpError(400, 'bad_input', 'Unknown template.');
       if (body.instruction) instruction += ' ' + cleanPrompt(env, body.instruction, 'extra details');
     } else {
@@ -209,7 +213,7 @@ async function handleApi(req, env, url, ip) {
     } else {
       image = checkUpload(env, body.image);
     }
-    plan = { kind: 'edit', run: () => bria(env, '/v2/image/edit', { images: [image], instruction }) };
+    plan = { kind: 'edit', run: () => bria(env, '/v2/image/edit', seed != null ? { images: [image], instruction, seed } : { images: [image], instruction }) };
   } else if (path === '/api/upscale') {
     if (!ID_RE.test(body.imageId || '')) throw new HttpError(400, 'bad_input', 'Unknown image.');
     const factor = [2, 3, 4].includes(Number(body.factor)) ? Number(body.factor) : 2;

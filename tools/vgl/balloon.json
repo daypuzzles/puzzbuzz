@@ -1,0 +1,54 @@
+{
+  "short_description": "A cheerful toddler boy holding a bunch of colorful balloons at a festive birthday party, smiling brightly while wearing a party hat and striped shirt.",
+  "objects": [
+    {
+      "description": "A young toddler boy sitting and holding balloons, wearing a party hat and colorful striped t-shirt.",
+      "location": "center foreground",
+      "relationship": "Main subject holding the balloon strings and sitting at the party table.",
+      "relative_size": "large within frame",
+      "shape_and_color": "human figure with multicolored striped shirt and blue denim shorts",
+      "texture": "smooth skin, soft cotton fabric",
+      "appearance_details": "wearing a small white paper party hat with pink dots on his head",
+      "pose": "sitting upright, holding balloon strings with right hand raised slightly",
+      "expression": "joyful and smiling widely with teeth showing",
+      "clothing": "short-sleeve horizontal striped t-shirt in red, yellow, and blue, with denim shorts",
+      "action": "holding a bunch of balloons and smiling at the camera",
+      "gender": "male",
+      "skin_tone_and_texture": "fair, smooth skin tone",
+      "orientation": "facing forward"
+    },
+    {
+      "description": "A vibrant cluster of helium-filled party balloons in red, yellow, green, blue, and purple.",
+      "location": "top-right and right foreground",
+      "relationship": "Held by the toddler boy via white ribbons.",
+      "relative_size": "large",
+      "shape_and_color": "round balloons in primary and pastel colors",
+      "texture": "smooth, glossy rubber",
+      "appearance_details": "tied together with long white curling ribbons streaming down",
+      "number_of_objects": 6,
+      "orientation": "floating upward"
+    }
+  ],
+  "background_setting": "A brightly lit indoor room decorated for a child's birthday party, featuring pastel-colored triangular bunting banners hanging across the background, blurred party guests, gifts wrapped on the floor, and a wooden table setting.",
+  "lighting": {
+    "conditions": "bright indoor daylight",
+    "direction": "front-lit with soft ambient fill",
+    "shadows": "soft, subtle shadows cast behind objects"
+  },
+  "aesthetics": {
+    "composition": "medium shot, centered subject with leading lines from balloon strings",
+    "color_scheme": "vibrant pastel and primary colors",
+    "mood_atmosphere": "joyful, celebratory, and warm",
+    "aesthetic_score": "very high",
+    "preference_score": "very high"
+  },
+  "photographic_characteristics": {
+    "depth_of_field": "shallow, keeping the background children softly blurred",
+    "focus": "sharp focus on the toddler's face and balloons",
+    "camera_angle": "eye-level",
+    "lens_focal_length": "portrait lens (e.g., 50mm-85mm)"
+  },
+  "style_medium": "photograph",
+  "context": "This is a commercial lifestyle photograph intended for a children's party supply advertisement or greeting card.",
+  "artistic_style": "realistic"
+}

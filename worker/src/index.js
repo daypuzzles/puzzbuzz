@@ -434,6 +434,7 @@ export default {
         const inst = await env.FULFIL.get(id); await inst.restart();
         return json({ restarted: id });
       }
+      if (req.method === 'GET' && url.pathname === '/admin/notify-test') { adminAuth(req, env); return json({ sent: await notify(env, 'DreamyPuzzles: Telegram notifications are working.') }); }
       if (req.method === 'GET' && url.pathname === '/admin/printify-ping') { adminAuth(req, env); return json(await printifyHealth(env)); }
       if (req.method === 'POST' && url.pathname === '/api/original') {
         if (!okOrigin) throw new HttpError(403, 'forbidden_origin', 'This site is not allowed to use the API.');

@@ -347,7 +347,18 @@ export default {
 
       if (req.method === 'POST' && url.pathname === '/admin/print') return await adminPrint(req, env, url);
       if (req.method === 'POST' && url.pathname === '/webhook/whop') return await handleWhopWebhook(req, env);
-      if (req.method === 'GET' && url.pathname === '/admin/whop-ping') { adminAuth(req, env); const r = await whopPing(env); return json({ status: r.status, ok: r.ok, env: env.WHOP_ENV || 'sandbox', product: (env.WHOP_ENV === 'production' ? env.WHOP_PRODUCT_ID_PROD : env.WHOP_PRODUCT_ID) || null, keys: Object.keys(r.body || {}), error: r.ok ? undefined : r.body }); }
+      if (req.method === 'GET' && url.pathname === '/admin/whop-ping') {
+        adminAuth(req, env);
+        // ?env=production tests the production key without flipping WHOP_ENV; ?checkout=1 also creates an unpaid $1 test checkout (no charge unless someone pays it).
+        const e2 = url.searchParams.get('env') === 'production' ? { ...env, WHOP_ENV: 'production' } : env;
+        const r = await whopPing(e2);
+        const out = { status: r.status, ok: r.ok, env: e2.WHOP_ENV || 'sandbox', product: (e2.WHOP_ENV === 'production' ? e2.WHOP_PRODUCT_ID_PROD : e2.WHOP_PRODUCT_ID) || null, error: r.ok ? undefined : r.body };
+        if (url.searchParams.get('checkout') === '1') {
+          const c = await createCheckout(e2, { orderId: randomId(), title: 'DreamyPuzzles connection test', amount: 1, metadata: { test: '1' }, redirectUrl: `${env.SITE_URL || 'https://dreamypuzzles.com'}/order-complete?order=test` });
+          out.checkout = { status: c.status, ok: c.ok, url: c.body && c.body.purchase_url, error: c.ok ? undefined : c.body };
+        }
+        return json(out);
+      }
       if (req.method !== 'POST' || !url.pathname.startsWith('/api/')) throw new HttpError(404, 'not_found', 'Not found.');
       if (!okOrigin) throw new HttpError(403, 'forbidden_origin', 'This site is not allowed to use the API.');
       const len = Number(req.headers.get('content-length') || 0);

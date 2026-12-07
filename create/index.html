@@ -361,6 +361,14 @@ const S = {
 };
 const save=()=>{try{sessionStorage.setItem('pz_p',JSON.stringify(S.portraits));sessionStorage.setItem('pz_c',JSON.stringify(S.cart))}catch(e){toast('Storage full – photo kept in this tab only')}};
 const $=s=>document.querySelector(s);
+/* Coupons: the Christmas sale code applies 20% to the cart. It is applied automatically when a visitor arrives via a Christmas button
+   (data-promo) or a link with ?promo=christmas, and can also be typed in the cart. The server must recompute the discount at checkout. */
+const COUPONS={CHRISTMAS20:{pct:20,label:'Christmas Sale',valid:()=>SEASONAL}};
+try{S.coupon=sessionStorage.getItem('pz_k')||''}catch(e){S.coupon=''}
+const setCoupon=c=>{S.coupon=c||'';try{c?sessionStorage.setItem('pz_k',c):sessionStorage.removeItem('pz_k')}catch(e){}};
+const couponOK=()=>{const k=COUPONS[S.coupon];return k&&k.valid()?k:null};
+const cartMath=()=>{const sub=S.cart.reduce((a,x)=>a+x.qty*x.price,0),k=couponOK(),disc=k?Math.round(sub*k.pct)/100:0;return{sub,disc,total:Math.round((sub-disc)*100)/100,k}};
+const applyXmas=quiet=>{if(!SEASONAL||couponOK())return;setCoupon('CHRISTMAS20');if(!quiet)toast('Christmas Sale: 20% off is applied to your cart')};
 const opt=id=>OPTIONS.find(o=>o.id===id);
 const icon={
  truck:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z"/>',
@@ -381,7 +389,7 @@ const stars=`<div class="flex gap-0.5 text-gold mb-4">${ic('star','w-5 h-5').rep
 const snowfall=()=>'';
 const _snowOld=()=>[...Array(20)].map((_,i)=>`<span class="snowflake" style="left:${(i*53)%100}%;animation-delay:${(i%7)*.45}s">❄</span>`).join('');
 const SEASONAL=new Date()<new Date('2026-12-26T00:00:00');
-const promo=(extra='')=>!SEASONAL?'':`<div class="w-full bg-[#9E1F24] text-white ${extra}"><div class="flex items-center justify-center gap-2 py-2 px-3 text-xs sm:text-sm text-center"><span class="uppercase tracking-[0.12em] font-semibold">Christmas Sale</span><span class="text-white/40" aria-hidden="true">|</span><span><span class="font-bold">20% off</span> custom puzzles</span></div></div>`;
+const promo=(extra='')=>!SEASONAL?'':`<a href="/create" data-promo="christmas" class="block w-full bg-[#9E1F24] text-white ${extra}"><div class="flex items-center justify-center gap-2 py-2 px-3 text-xs sm:text-sm text-center"><span class="uppercase tracking-[0.12em] font-semibold">Christmas Sale</span><span class="text-white/40" aria-hidden="true">|</span><span><span class="font-bold">20% off</span> custom puzzles</span></div></a>`;
 
 function nav(home){
   const links=[['Styles','#styles'],['Pricing','#products'],['How it Works','#how-it-works'],...(SHOW_REVIEWS?[['Reviews','#reviews']]:[]),['FAQ','#faq']];
@@ -489,7 +497,7 @@ function viewHome(){
    <div><span class="chip !text-ink mb-5">Christmas gifts</span><h2 class="font-bold text-4xl sm:text-5xl lg:text-6xl leading-[1] mb-4">Give a puzzle they’ll never put down</h2><p class="text-lg font-semibold opacity-90 mb-6 max-w-lg">A personalized jigsaw made from a photo they love, printed to order.</p>
    <p class="text-xs font-bold uppercase tracking-widest opacity-80 mb-2">Until Christmas Day</p>
    <div class="flex gap-3 mb-8" id="cd">${['Days','Hours','Min','Sec'].map(l=>`<div class="cdbox"><div class="font-display font-bold text-3xl" data-cd="${l}">00</div><div class="text-[10px] font-black uppercase tracking-widest">${l}</div></div>`).join('')}</div>
-   <a href="/create" class="btn-primary !w-auto px-8 inline-flex">Make a Christmas puzzle</a></div>
+   <a href="/create" data-promo="christmas" class="btn-primary !w-auto px-8 inline-flex">Make a Christmas puzzle</a></div>
    <div class="relative h-[360px] sm:h-[440px]">${['tree','xfam'].map((id,i)=>`<div class="absolute bg-white p-3 pb-10 border-[3px] border-ink shadow-[6px_6px_0_#1B1B3A] tilt" style="width:${[46,52][i]}%;left:${[2,42][i]}%;top:${[10,0][i]}%;transform:rotate(${[-6,4][i]}deg);z-index:${i+1}"><div class="aspect-[3/4]">${pimg(id)}</div><p class="absolute bottom-2 left-0 right-0 text-center font-display font-semibold text-ink text-sm">${['Tree Morning','Cosy Family'][i]}</p></div>`).join('')}</div></div>`):''}
   ${sec('',INK,'py-4 text-paper',`<div class="overflow-hidden">${ticker}</div>`)}
   <!-- CHALLENGE -->
@@ -680,10 +688,17 @@ function viewLogin(){
 const viewLegal=()=>`${nav(false)}<div class="pt-24 max-w-3xl mx-auto px-4 pb-20"><h1 class="text-3xl font-bold mb-4">Terms &amp; Privacy</h1><p class="text-[#59524A]">Placeholder legal text. Replace with your real Terms of Service and Privacy Policy before launch.</p></div>${footer()}`;
 
 function cartOverlay(){
-  const total=S.cart.reduce((a,x)=>a+x.qty*x.price,0);
+  const M=cartMath();
   return `<div class="fixed inset-0 z-[90] bg-white overflow-y-auto"><div class="max-w-3xl mx-auto px-4"><div class="flex items-center justify-between py-5 border-b border-border/50"><div class="flex items-center gap-2 text-xl font-bold">${ic('cart')}Your Cart</div><button data-act="cart" class="h-10 px-4 rounded-full border border-border text-sm font-semibold hover:bg-secondary">← Continue Shopping</button></div>
   ${S.cart.length?`<div class="py-6 space-y-4">${S.cart.map((it,i)=>{const p=S.portraits.find(x=>x.id===it.pid),o=opt(it.opt);return `<div class="flex gap-4 items-center border border-border/50 rounded-2xl p-3"><div class="w-20 shrink-0">${p?puzzleHTML(photoArt(p,{orient:it.orient,w:it.orient==='portrait'?300:400,h:it.orient==='portrait'?400:300,variant:it.variant}),{orient:it.orient,pc:o.pc,box:it.box,edge:it.edge,cap:5}):''}</div><div class="flex-1"><p class="font-semibold">${o.pc}-piece ${o.type}</p><p class="text-xs text-muted-brown">${it.orient} · ${BOXES.find(b=>b.id===it.box).name} · qty ${it.qty}</p></div><div class="text-right"><p class="font-semibold">${money(it.price*it.qty)}</p><button data-rm="${i}" class="text-xs text-muted-brown underline">Remove</button></div></div>`}).join('')}
-   <div class="flex justify-between text-lg font-bold pt-4 border-t"><span>Total</span><span>${money(total)}</span></div><p class="text-xs text-muted-brown">Free shipping · taxes calculated at checkout</p><button data-act="checkout" class="btn-primary !h-12 !text-base">Checkout</button></div>`
+   <div class="border-t pt-4 space-y-3">
+    ${M.k?`<div class="flex items-center justify-between gap-3 rounded-xl bg-[#FFF4C7] border-2 border-ink/80 px-3 py-2"><p class="text-sm"><span class="font-black">${S.coupon}</span> · ${M.k.label}, ${M.k.pct}% off</p><button data-act="couponrm" class="text-xs underline text-muted-brown">Remove</button></div>`
+    :`<form data-act="couponform" class="flex gap-2"><input id="couponIn" type="text" autocapitalize="characters" autocomplete="off" placeholder="Coupon code" aria-label="Coupon code" class="flex-1 h-11 rounded-lg border border-border px-3 outline-none focus:border-gold uppercase"><button type="submit" data-act="couponapply" class="h-11 px-5 rounded-lg border-2 border-ink font-bold hover:bg-gold/30">Apply</button></form><p id="couponMsg" class="text-xs text-[#B33A2B] min-h-[1rem]" aria-live="polite"></p>`}
+    <div class="flex justify-between text-sm"><span>Subtotal</span><span>${money(M.sub)}</span></div>
+    ${M.k?`<div class="flex justify-between text-sm text-success"><span>${M.k.label} (${M.k.pct}% off)</span><span>−${money(M.disc)}</span></div>`:''}
+    <div class="flex justify-between text-sm"><span>Shipping</span><span>Free</span></div>
+    <div class="flex justify-between text-lg font-bold pt-3 border-t"><span>Total</span><span>${money(M.total)}</span></div></div>
+   <p class="text-xs text-muted-brown">We currently ship within the United States only. Sales tax, if any, is shown at checkout.</p><button data-act="checkout" class="btn-primary !h-12 !text-base">Checkout</button></div>`
   :`<div class="flex flex-col items-center text-center py-24 text-muted-brown">${ic('bag','w-14 h-14 opacity-40')}<h2 class="text-xl font-bold text-cream mt-4">Your cart is empty</h2><p class="mb-6 text-sm">Create a puzzle to get started.</p><button data-act="cart" class="btn-primary !w-[380px] max-w-full">Continue Shopping</button></div>`}</div></div>`;
 }
 
@@ -707,10 +722,12 @@ function route(){
   initCarousels();initPz();initFan();initAsm();initHow();initCountdown();
 }
 window.addEventListener('popstate',route);
+if(new URLSearchParams(location.search).get('promo')==='christmas')applyXmas(true);
 /* Same-origin links navigate without a reload; modified clicks, new tabs and downloads keep native behaviour. */
 document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const a=e.target.closest('a[href]'); if(!a||a.target||a.hasAttribute('download'))return;
+  if(a.dataset.promo==='christmas')applyXmas();
   const u=new URL(a.href,location.href); if(u.origin!==location.origin||/^(mailto|tel):/.test(a.getAttribute('href')))return;
   if(u.pathname===location.pathname&&u.search===location.search&&u.hash)return;
   e.preventDefault(); go(u.pathname+u.search+u.hash);
@@ -875,6 +892,8 @@ document.addEventListener('click',e=>{
   else if(a==='addcart'){const c=S.cfg,o=opt(c.opt);S.cart.push({pid:S.route.split('/')[2],opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost)});save();document.querySelectorAll('[data-modal]').forEach(m=>m.remove());S.sheet=null;toast('Added to cart');refreshChrome();drawCanvas();$('#sheet').innerHTML='';S.cartOpen=true;setOverlay(cartOverlay());document.body.style.overflow='hidden'}
   else if(a==='closemodal'){t.closest('[data-modal]').remove()}
   else if(a==='popsubmit'){t.closest('[data-modal]').remove();toast('Code sent! (demo)')}
+  else if(a==='couponrm'){setCoupon('');setOverlay(cartOverlay())}
+  else if(a==='couponapply'||a==='couponform'){e.preventDefault();const v=(document.getElementById('couponIn')?.value||'').trim().toUpperCase(),k=COUPONS[v];if(k&&k.valid()){setCoupon(v);setOverlay(cartOverlay());toast(k.label+': '+k.pct+'% off applied')}else{const m=document.getElementById('couponMsg');if(m)m.textContent=k?'That code has expired.':'That code is not valid.'}}
   else if(a==='checkout'){toast('Checkout is coming soon – we are not taking orders yet. Your puzzles are saved in this tab.')}
   else if(a==='fakelogin'){e.preventDefault()}
   else if(t.dataset.rm!==undefined){S.cart.splice(+t.dataset.rm,1);save();setOverlay(cartOverlay());refreshChrome()}
@@ -1113,11 +1132,11 @@ const POLICIES={
  shipping:{title:'Shipping Policy',desc:'How DreamyPuzzles puzzles are produced and shipped, and what to expect about delivery.',sections:[
   ['Printed to order',['Each puzzle is made after you order, by our print and fulfilment partner Printify and its production partners. Because every item is personalized, production time is part of the total delivery time.']],
   ['Delivery times',['Production and delivery time depends on the product, the production location, your address and the carrier, and can be affected by holidays and peak seasons. Any estimate we show is a guide, not a guarantee. We do not promise delivery by a specific date, including before Christmas or any other occasion.']],
-  ['Where we ship',['{{countries and regions we ship to}}']],
-  ['Shipping costs',['We advertise free shipping. {{conditions for free shipping, for example eligible countries or minimum order}}']],
+  ['Where we ship',['We currently ship to addresses in the United States only. We cannot accept orders for delivery to other countries.']],
+  ['Shipping costs',['Shipping is free on orders delivered within the United States.']],
   ['Tracking',['When a carrier provides tracking, we will email you the details. Tracking may be available only after the order has shipped.']],
   ['Address accuracy',['Please check your address carefully. We cannot change an address after an order is in production, and we are not responsible for deliveries to an incorrect address you provided. {{policy on re-shipping after address errors}}']],
-  ['Taxes, duties and customs',['{{who pays import duties, VAT and customs fees for international orders}}']],
+  ['Taxes, duties and customs',['Because we ship within the United States only, no import duties or customs fees apply. {{sales tax statement, for example how sales tax is calculated and shown at checkout}}']],
   ['Split shipments',['Items in one order may be produced in different places and arrive separately.']],
   ['Late, lost or damaged parcels',['If your parcel is late, lost, or arrives damaged, email <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a> with your order number and photos where relevant. See our <a href="/returns">Returns Policy</a> for what we do next. {{how long to wait before reporting a late or lost parcel}}']],
   ['Contact',['<a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>']]]},

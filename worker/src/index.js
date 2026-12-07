@@ -15,12 +15,14 @@
  */
 
 const BRIA = 'https://engine.prod.bria-api.com';
-const ID_RE = /^[a-f0-9]{32}$/;
+export const ID_RE = /^[a-f0-9]{32}$/;
 const ASPECTS = new Set(['1:1', '3:4', '4:3', '2:3', '3:2']);
 import STYLE_RECIPES from './style_recipes.json';
 import { makePrintArtwork } from './print.js';
 import { priceCart } from './pricing.js';
-import { createCheckout, verifyWebhook, whopPing } from './whop.js';
+import { createCheckout, verifyWebhook, whopPing, whopGet } from './whop.js';
+import { printifyHealth } from './fulfil.js';
+export { Fulfil } from './fulfil.js';
 
 const IMG_MAGIC = [
   { type: 'image/jpeg', ok: b => b[0] === 0xff && b[1] === 0xd8 },
@@ -73,7 +75,7 @@ async function sha256Hex(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
-const randomId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+export const randomId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function charge(env, name, limit, delta) {
@@ -138,7 +140,7 @@ function checkUpload(env, dataUrl) {
 /* ------------------------------------------------------------------ */
 /* Bria                                                                 */
 /* ------------------------------------------------------------------ */
-async function bria(env, path, payload, { sync = true, timeoutMs = 100000 } = {}) {
+export async function bria(env, path, payload, { sync = true, timeoutMs = 100000 } = {}) {
   if (!env.BRIA_API_TOKEN) throw new HttpError(500, 'server_config', 'Server is not configured.');
   const headers = { 'content-type': 'application/json', api_token: env.BRIA_API_TOKEN, 'User-Agent': 'DreamyPuzzles-Worker/1.0' };
   const deadline = Date.now() + timeoutMs;
@@ -297,7 +299,8 @@ async function handleCheckout(env, url, body) {
   const priced = priceCart(body.items, body.coupon);
   if (priced.error) throw new HttpError(400, 'bad_cart', priced.error);
   const orderId = randomId();
-  const items = priced.lines.map(l => `${l.opt}:${l.orient[0]}:${l.qty}`).join('|');
+  const styles = (Array.isArray(body.items) ? body.items : []).map(i => (/^[a-z0-9-]{1,20}$/.test(String(i && i.style)) ? i.style : 'x'));
+  const items = priced.lines.map((l, k) => `${l.opt}:${l.orient[0]}:${l.qty}:${styles[k]}`).join('|');
   const srcs = (Array.isArray(body.items) ? body.items : []).map(i => (ID_RE.test(i && i.src) ? i.src : '-')).join('|');
   const site = (env.SITE_URL || 'https://dreamypuzzles.com').replace(/\/$/, '');
   const r = await createCheckout(env, {
@@ -314,15 +317,52 @@ async function handleCheckout(env, url, body) {
   return json({ order: orderId, total: priced.total, subtotal: priced.subtotal, discount: priced.discount, url: r.body.purchase_url });
 }
 
+async function recordAlert(env, key, info) {
+  console.error('ORDER_ALERT', JSON.stringify({ key, ...info }));
+  try { await env.IMAGES.put('alerts/' + key, JSON.stringify({ at: new Date().toISOString(), ...info }), { httpMetadata: { contentType: 'application/json' } }); } catch (e) { /* logged above */ }
+}
+
 async function handleWhopWebhook(req, env) {
   const raw = await req.text();
   const signedBy = await verifyWebhook(env, req.headers, raw);
   if (!signedBy) return new Response('bad signature', { status: 401 });
   let ev; try { ev = JSON.parse(raw); } catch (e) { return new Response('bad json', { status: 400 }); }
-  if (ev.type === 'payment.succeeded') {
-    const d = ev.data || {};
-    // TODO fulfilment: dedupe on webhook-id, verify amount vs priceCart(metadata), US address, then print pipeline -> Printify.
-    console.log('payment.succeeded', JSON.stringify({ env: signedBy, pay: d.id, order: d.metadata && d.metadata.order_id, total: d.total && d.total.amount, country: d.shipping_address && d.shipping_address.country }));
+  if (ev.type !== 'payment.succeeded') return new Response('ok');
+
+  const active = env.WHOP_ENV === 'production' ? 'production' : 'sandbox';
+  if (signedBy !== active) { console.log('ignored payment event from', signedBy, '(active:', active + ')'); return new Response('ok'); }
+
+  const d = ev.data || {}, md = d.metadata || {};
+  const pay = d.id || 'unknown';
+  const order = String(md.order_id || '');
+  const money = m => Number(m && m.amount);
+  if (!ID_RE.test(order)) { await recordAlert(env, 'pay-' + pay, { reason: 'no_order_id', pay }); return new Response('ok'); }
+
+  const items = String(md.items || '').split('|').map(x => { const [opt, o, qty, style] = x.split(':'); return { opt, orient: o === 'l' ? 'landscape' : 'portrait', qty: Number(qty), style }; });
+  const srcs = String(md.srcs || '').split('|');
+  const priced = priceCart(items.map(({ opt, orient, qty }) => ({ opt, orient, qty })), md.coupon, Date.now());
+  if (priced.error) { await recordAlert(env, order, { reason: 'bad_items', detail: priced.error, pay }); return new Response('ok'); }
+
+  // Amount check: what Whop charged (before tax) must equal what we asked for (server-computed at checkout time).
+  const asked = Math.round((Number(md.subtotal) - Number(md.discount)) * 100);
+  const charged = Math.round(money(d.subtotal) * 100);
+  if (!(asked > 0) || charged !== asked) { await recordAlert(env, order, { reason: 'amount_mismatch', asked, charged, pay }); return new Response('ok'); }
+
+  const a = d.shipping_address || {};
+  if (a.country !== 'US') { await recordAlert(env, order, { reason: 'non_us_address', country: a.country || null, pay, action: 'refund the customer; we ship to the US only' }); return new Response('ok'); }
+  if (!a.line1 || !a.city || !a.state || !a.postal_code) { await recordAlert(env, order, { reason: 'incomplete_address', pay }); return new Response('ok'); }
+
+  try {
+    await env.FULFIL.create({ id: order, params: {
+      order, whopEnv: signedBy, pay, email: d.customer_email || '', phone: d.customer_phone || '',
+      address: { name: a.name, line1: a.line1, line2: a.line2 || '', city: a.city, state: a.state, postal_code: a.postal_code, country: 'US' },
+      items: items.map((it, i) => ({ ...it, orient: it.orient === 'landscape' ? 'l' : 'p', src: srcs[i] || '' })),
+    } });
+    console.log('fulfilment started', JSON.stringify({ env: signedBy, order, pay, lines: items.length }));
+  } catch (e) {
+    if (/already|exists|duplicate/i.test(String(e && e.message))) { console.log('duplicate webhook for order', order); return new Response('ok'); }
+    console.error('workflow create failed', e && e.message);
+    return new Response('retry', { status: 500 }); // Whop retries
   }
   return new Response('ok');
 }
@@ -347,6 +387,41 @@ export default {
 
       if (req.method === 'POST' && url.pathname === '/admin/print') return await adminPrint(req, env, url);
       if (req.method === 'POST' && url.pathname === '/webhook/whop') return await handleWhopWebhook(req, env);
+      if (req.method === 'GET' && url.pathname === '/admin/whop-payment') {
+        adminAuth(req, env);
+        const e2 = url.searchParams.get('env') === 'production' ? { ...env, WHOP_ENV: 'production' } : env;
+        const id = String(url.searchParams.get('id') || '');
+        if (!/^pay_[A-Za-z0-9]+$/.test(id)) throw new HttpError(400, 'bad_input', 'id');
+        const r = await whopGet(e2, '/payments/' + id);
+        const d = r.body || {}; const m = x => x && { amount: x.amount, currency: x.currency };
+        return json({ status: r.status, subtotal: m(d.subtotal), total: m(d.total), tax_amount: m(d.tax_amount), amount_charged: m(d.amount_charged), amount_after_fees: m(d.amount_after_fees), metadata: d.metadata, has_email: !!d.customer_email, ship_country: d.shipping_address && d.shipping_address.country, ship_keys: d.shipping_address && Object.keys(d.shipping_address), paid_at: d.paid_at, line_items: (d.line_items || []).map(l => ({ title: l.variant_title, subtotal: m(l.subtotal), qty: l.quantity })) });
+      }
+      if (req.method === 'GET' && url.pathname === '/admin/orders') {
+        adminAuth(req, env);
+        const l = await env.IMAGES.list({ prefix: 'alerts/', limit: 50 });
+        const out = []; for (const o of l.objects) { const g = await env.IMAGES.get(o.key); out.push({ key: o.key, ...(JSON.parse(await g.text())) }); }
+        return json({ alerts: out });
+      }
+      if (req.method === 'GET' && url.pathname === '/admin/order') {
+        adminAuth(req, env);
+        const id = String(url.searchParams.get('id') || '');
+        if (!ID_RE.test(id)) throw new HttpError(400, 'bad_input', 'id');
+        return json(await (await env.FULFIL.get(id)).status());
+      }
+      if (req.method === 'GET' && url.pathname === '/admin/printify-ping') { adminAuth(req, env); return json(await printifyHealth(env)); }
+      if (req.method === 'POST' && url.pathname === '/api/original') {
+        if (!okOrigin) throw new HttpError(403, 'forbidden_origin', 'This site is not allowed to use the API.');
+        const ct = (req.headers.get('content-type') || '').split(';')[0].trim();
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(ct)) throw new HttpError(415, 'bad_type', 'Please upload a JPG, PNG or WEBP photo.');
+        const len = Number(req.headers.get('content-length') || 0);
+        if (!len || len > 25 * 1024 * 1024) throw new HttpError(413, 'too_large', 'That photo is too large (max 25 MB).');
+        const ip0 = req.headers.get('CF-Connecting-IP') || '0.0.0.0';
+        const rl = await env.RL.limit({ key: ip0 });
+        if (!rl.success) throw new HttpError(429, 'slow_down', 'Too many requests. Please wait a minute.');
+        const id = randomId();
+        await env.IMAGES.put(id, await req.arrayBuffer(), { httpMetadata: { contentType: ct }, customMetadata: { kind: 'original', at: new Date().toISOString() } });
+        return withCors(json({ id }));
+      }
       if (req.method === 'GET' && url.pathname === '/admin/whop-ping') {
         adminAuth(req, env);
         // ?env=production tests the production key without flipping WHOP_ENV; ?checkout=1 also creates an unpaid $1 test checkout (no charge unless someone pays it).

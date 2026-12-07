@@ -712,6 +712,16 @@ const curPath=()=>(location.pathname.replace(/\/index\.html$/,'').replace(/\/+$/
 function go(url,replace){history[replace?'replaceState':'pushState']({},'',url);route()}
 
 /* Checkout: the server recomputes every price from option ids; nothing the browser sends about money is trusted. */
+async function uploadOriginal(p){
+  try{
+    let blob=await ORIG.get(p.id);
+    if(!blob&&p.photo)blob=await (await fetch(p.photo)).blob();
+    if(!blob||!/^image\/(jpeg|png|webp)$/.test(blob.type))return '';
+    const r=await fetch(API.url+'/api/original',{method:'POST',headers:{'content-type':blob.type},body:blob});
+    const j=await r.json().catch(()=>({}));
+    return r.ok&&j.id||'';
+  }catch(e){return ''}
+}
 async function doCheckout(btn){
   if(!S.cart.length||(btn&&btn.disabled))return;
   if(!API.url){toast('Checkout is not available yet.');return}
@@ -719,7 +729,18 @@ async function doCheckout(btn){
   if(btn){btn.disabled=true;btn.textContent='Preparing checkout…'}
   const reset=()=>{if(btn){btn.disabled=false;btn.textContent=label}};
   try{
-    const items=S.cart.map(it=>{const p=S.portraits.find(x=>x.id===it.pid),m=p&&/\/img\/([a-f0-9]{32})/.exec(p.photo||'');return{opt:it.opt,orient:it.orient,qty:it.qty,src:m?m[1]:''}});
+    // Each item needs its print source on our server: AI results already live there; a customer's own photo is uploaded now at full quality.
+    const up={},items=[];
+    for(const it of S.cart){
+      const p=S.portraits.find(x=>x.id===it.pid),m=p&&/\/img\/([a-f0-9]{32})/.exec(p.photo||'');
+      let src=m?m[1]:'';
+      if(!src&&p){
+        if(up[p.id]===undefined)up[p.id]=await uploadOriginal(p);
+        src=up[p.id];
+        if(!src){toast('We could not upload your photo. Please check your connection and try again.');reset();return}
+      }
+      items.push({opt:it.opt,orient:it.orient,qty:it.qty,src,style:p&&p.styleId||''});
+    }
     const k=couponOK();
     const r=await fetch(API.url+'/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items,coupon:k?S.coupon:''})});
     const j=await r.json().catch(()=>({}));

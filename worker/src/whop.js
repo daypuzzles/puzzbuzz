@@ -17,6 +17,7 @@ async function whop(env, path, init = {}) {
 }
 
 export const whopPing = env => whop(env, '/payments?first=1');
+export const whopGet = (env, path) => whop(env, path);
 
 export async function createCheckout(env, { orderId, title, amount, metadata, redirectUrl }) {
   const payload = {

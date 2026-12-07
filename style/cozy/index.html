@@ -911,7 +911,7 @@ document.addEventListener('click',e=>{
   if(a==='drawer'||a==='cart'){const nv=document.getElementById('nav')}
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='file'&&e.target.files[0]){const f=e.target.files[0],st=S.route.split('/')[2],rd=new FileReader();e.target.value='';
+  if(e.target.id==='file'&&e.target.files[0]){const f=e.target.files[0],st=S.route.split('/')[2],rd=new FileReader();e.target.value='';S.origFile=f.size<=40*1024*1024?f:null;
     const fail=()=>{document.querySelectorAll('[data-styling]').forEach(m=>m.closest('[data-modal]')?.remove());toast('We could not read that photo. Please try a JPG or PNG.')};
     if(API.url&&AI_STYLES.has(st))styleModal('<div class="flex justify-center">'+markSvg(44)+'</div><p class="font-display font-bold text-xl mt-3">Preparing your photo…</p>');
     rd.onerror=fail;rd.onload=()=>downscale(rd.result,u=>applyStyle(st,u),fail);rd.readAsDataURL(f)}
@@ -944,8 +944,14 @@ async function applyStyle(styleId,photo){
     styleModal(`<p class="font-bold text-[#B33A2B]">That did not work</p><p class="text-sm mt-1">${escH(e.message)}</p>${e.detail?`<p class="text-[11px] text-muted-brown mt-2 break-words select-all">${escH(e.detail)}</p>`:''}<div class="grid gap-2 mt-4"><button type="button" data-act="styleretry" class="btn-primary">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 font-semibold hover:border-ink">Use my original photo</button></div>`);
   }
 }
+/* Originals are kept at full quality in IndexedDB (sessionStorage only holds the small preview) so print artwork can use the real photo. */
+const ORIG={db(){return this._d||(this._d=new Promise((res,rej)=>{const r=indexedDB.open('pz_orig',1);r.onupgradeneeded=()=>r.result.createObjectStore('o');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async put(id,blob){try{const d=await this.db();await new Promise((res,rej)=>{const t=d.transaction('o','readwrite');t.objectStore('o').put({blob,at:Date.now()},id);t.oncomplete=res;t.onerror=()=>rej(t.error)});return true}catch(e){return false}},
+  async get(id){try{const d=await this.db();return await new Promise((res,rej)=>{const r=d.transaction('o').objectStore('o').get(id);r.onsuccess=()=>res(r.result&&r.result.blob||null);r.onerror=()=>rej(r.error)})}catch(e){return null}}};
 function startGen(styleId,photo){
-  const p={id:'p'+Date.now(),styleId,photo,created:Date.now()};S.portraits.push(p);save();
+  const p={id:'p'+Date.now(),styleId,photo,created:Date.now()};
+  if(S.origFile){const f=S.origFile;S.origFile=null;ORIG.put(p.id,f).then(ok=>{if(ok){p.orig=1;save()}})}
+  S.portraits.push(p);save();
   document.querySelectorAll('[data-modal]').forEach(m=>m.remove());
   const d=jigsaw(300,400,7,9);
   modal(`<div data-cutting class="w-full max-w-xs text-center"><div class="relative rounded-xl overflow-hidden border-[3px] border-white shadow-2xl" style="aspect-ratio:3/4"><img src="${photo}" alt="" class="absolute inset-0 w-full h-full object-cover"><svg viewBox="0 0 300 400" preserveAspectRatio="none" class="absolute inset-0 w-full h-full"><path d="${d}" pathLength="1" stroke="rgba(255,255,255,.95)" stroke-width="1.6" fill="none" stroke-dasharray="1" style="animation:drawCut 1.7s ease-out forwards"/></svg></div><p class="mt-4 font-accent font-bold text-white text-xl">Cutting your puzzle…</p></div>`,'z-[95]');

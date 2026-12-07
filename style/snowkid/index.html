@@ -1223,12 +1223,12 @@ function viewPolicy(slug){
 /* Thank-you page (Whop sends the buyer back here with ?order=..&payment=..&status=..). This is display only: fulfilment is triggered by the signed webhook, never by this URL. */
 function viewThanks(){
   const q=new URLSearchParams(location.search),st=q.get('status')||'',ord=(q.get('order')||'').replace(/[^a-f0-9]/g,'').slice(0,8).toUpperCase();
-  const done=st==='succeeded';
+  const done=st==='succeeded'||st==='success'; // Whop returns status=success (also checkout_status, payment_id, receipt_id)
   if(done){S.cart=[];setCoupon('');save()}
-  const head=done?'Thank you! Your order is in.':(st==='failed'||st==='canceled'?'Payment was not completed':'We are confirming your payment');
+  const head=done?'Thank you! Your order is in.':(['failed','canceled','cancelled','error','failure'].includes(st)?'Payment was not completed':'We are confirming your payment');
   const body=done
     ?`<p class="text-muted-brown mb-6">${ord?`Your order number is <strong class="text-ink">${ord}</strong>. `:''}Each puzzle is printed just for you. Most orders ship in about 10 days, and delivery within the United States takes a few more days after that. Shipping is free.</p><p class="text-muted-brown mb-8">Questions about your order? <a href="/support" class="underline font-semibold">Contact us</a> and include your order number.</p><a href="/create" class="btn-primary !w-auto px-8 inline-flex">Make another puzzle</a>`
-    :(st==='failed'||st==='canceled'
+    :(['failed','canceled','cancelled','error','failure'].includes(st)
       ?`<p class="text-muted-brown mb-8">No charge was made. Your puzzles are still saved in your cart, so you can try again whenever you are ready.</p><a href="/my-puzzles" class="btn-primary !w-auto px-8 inline-flex">Back to my puzzles</a>`
       :`<p class="text-muted-brown mb-8">This can take a minute. If you were charged, your order is safe: we will email you. Questions? <a href="/support" class="underline font-semibold">Contact us</a>.</p><a href="/" class="btn-primary !w-auto px-8 inline-flex">Back to the homepage</a>`);
   return `${nav(false)}<div class="pt-16"></div><main id="main" class="max-w-xl mx-auto px-5 py-24 text-center"><div class="flex justify-center mb-5">${markSvg(56)}</div><h1 class="font-display font-bold text-4xl mb-3">${head}</h1>${body}</main>${footer()}`;

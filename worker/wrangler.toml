@@ -10,6 +10,9 @@ routes = [{ pattern = "api.dreamypuzzles.com", custom_domain = true }]
 [vars]
 # Only these browser origins may call the API. Origin = scheme + host (no path).
 ALLOWED_ORIGINS = "https://dreamypuzzles.com,https://www.dreamypuzzles.com,http://localhost:8000"
+WHOP_ENV = "sandbox"
+WHOP_PRODUCT_ID = "prod_LtFLa7nZvQduF"
+SITE_URL = "https://dreamypuzzles.com"
 DAILY_PER_IP = "10"       # AI actions per visitor (IP) per day
 DAILY_GLOBAL = "200"      # AI actions for the whole site per day (hard spend cap)
 MAX_UPLOAD_MB = "5"       # max size of an uploaded photo

@@ -19,6 +19,8 @@ const ID_RE = /^[a-f0-9]{32}$/;
 const ASPECTS = new Set(['1:1', '3:4', '4:3', '2:3', '3:2']);
 import STYLE_RECIPES from './style_recipes.json';
 import { makePrintArtwork } from './print.js';
+import { priceCart } from './pricing.js';
+import { createCheckout, verifyWebhook, whopPing } from './whop.js';
 
 const IMG_MAGIC = [
   { type: 'image/jpeg', ok: b => b[0] === 0xff && b[1] === 0xd8 },
@@ -191,6 +193,8 @@ async function handleApi(req, env, url, ip) {
   const T = { t0: Date.now() };
   const body = await req.json().catch(() => { throw new HttpError(400, 'bad_input', 'Invalid request.'); });
 
+  if (path === '/api/checkout') return await handleCheckout(env, url, body);
+
   // Validate first (cheap, no cost to anyone).
   let plan;
   if (path === '/api/generate') {
@@ -286,6 +290,48 @@ async function adminPrint(req, env, url) {
   return json({ ...r, url: deps.publicUrl(r.id) });
 }
 
+/* ------------------------------------------------------------------ */
+/* Checkout (Whop). Prices are recomputed here; the browser's are ignored. */
+/* ------------------------------------------------------------------ */
+async function handleCheckout(env, url, body) {
+  const priced = priceCart(body.items, body.coupon);
+  if (priced.error) throw new HttpError(400, 'bad_cart', priced.error);
+  const orderId = randomId();
+  const items = priced.lines.map(l => `${l.opt}:${l.orient[0]}:${l.qty}`).join('|');
+  const srcs = (Array.isArray(body.items) ? body.items : []).map(i => (ID_RE.test(i && i.src) ? i.src : '-')).join('|');
+  const site = (env.SITE_URL || 'https://dreamypuzzles.com').replace(/\/$/, '');
+  const r = await createCheckout(env, {
+    orderId,
+    title: `DreamyPuzzles order ${orderId.slice(0, 8)}`,
+    amount: priced.total,
+    metadata: { order_id: orderId, items, srcs, coupon: priced.coupon, subtotal: String(priced.subtotal), discount: String(priced.discount) },
+    redirectUrl: `${site}/order-complete?order=${orderId}`,
+  });
+  if (!r.ok || !r.body.purchase_url) {
+    console.error('whop checkout failed', r.status, JSON.stringify(r.body).slice(0, 300));
+    throw new HttpError(502, 'upstream', 'Checkout is not available right now. Please try again in a minute.');
+  }
+  return json({ order: orderId, total: priced.total, subtotal: priced.subtotal, discount: priced.discount, url: r.body.purchase_url });
+}
+
+async function handleWhopWebhook(req, env) {
+  const raw = await req.text();
+  if (!(await verifyWebhook(env, req.headers, raw))) return new Response('bad signature', { status: 401 });
+  let ev; try { ev = JSON.parse(raw); } catch (e) { return new Response('bad json', { status: 400 }); }
+  if (ev.type === 'payment.succeeded') {
+    const d = ev.data || {};
+    // TODO fulfilment: dedupe on webhook-id, verify amount vs priceCart(metadata), US address, then print pipeline -> Printify.
+    console.log('payment.succeeded', JSON.stringify({ pay: d.id, order: d.metadata && d.metadata.order_id, total: d.total && d.total.amount, country: d.shipping_address && d.shipping_address.country }));
+  }
+  return new Response('ok');
+}
+
+function adminAuth(req, env) {
+  const tok = env.ADMIN_TOKEN || '';
+  const got = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (!tok || got.length !== tok.length || got !== tok) throw new HttpError(404, 'not_found', 'Not found.');
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -299,6 +345,8 @@ export default {
       if (req.method === 'GET' && url.pathname.startsWith('/img/')) return withCors(await serveImage(env, url.pathname.slice(5)));
 
       if (req.method === 'POST' && url.pathname === '/admin/print') return await adminPrint(req, env, url);
+      if (req.method === 'POST' && url.pathname === '/webhook/whop') return await handleWhopWebhook(req, env);
+      if (req.method === 'GET' && url.pathname === '/admin/whop-ping') { adminAuth(req, env); const r = await whopPing(env); return json({ status: r.status, ok: r.ok, env: env.WHOP_ENV || 'sandbox', keys: Object.keys(r.body || {}), error: r.ok ? undefined : r.body }); }
       if (req.method !== 'POST' || !url.pathname.startsWith('/api/')) throw new HttpError(404, 'not_found', 'Not found.');
       if (!okOrigin) throw new HttpError(403, 'forbidden_origin', 'This site is not allowed to use the API.');
       const len = Number(req.headers.get('content-length') || 0);

@@ -710,6 +710,24 @@ function cartOverlay(){
 let popTimer;
 const curPath=()=>(location.pathname.replace(/\/index\.html$/,'').replace(/\/+$/,'')||'/');
 function go(url,replace){history[replace?'replaceState':'pushState']({},'',url);route()}
+
+/* Checkout: the server recomputes every price from option ids; nothing the browser sends about money is trusted. */
+async function doCheckout(btn){
+  if(!S.cart.length||(btn&&btn.disabled))return;
+  if(!API.url){toast('Checkout is not available yet.');return}
+  const label=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='Preparing checkout…'}
+  const reset=()=>{if(btn){btn.disabled=false;btn.textContent=label}};
+  try{
+    const items=S.cart.map(it=>{const p=S.portraits.find(x=>x.id===it.pid),m=p&&/\/img\/([a-f0-9]{32})/.exec(p.photo||'');return{opt:it.opt,orient:it.orient,qty:it.qty,src:m?m[1]:''}});
+    const k=couponOK();
+    const r=await fetch(API.url+'/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items,coupon:k?S.coupon:''})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.url){toast(j.message||'Checkout is not available right now. Please try again.');reset();return}
+    try{sessionStorage.setItem('pz_pending',j.order)}catch(e){}
+    location.href=j.url;
+  }catch(e){toast('We could not reach checkout. Please check your connection and try again.');reset()}
+}
 function route(){
   const r=curPath(), anchor=location.hash.slice(1); const changed=S.route!==r; S.route=r;
   const app=$('#app'), parts=r.split('/');
@@ -717,7 +735,7 @@ function route(){
   clearTimeout(popTimer);
   if(r==='/')html=viewHome(); else if(r==='/create')html=viewCreate(); else if(r==='/create-family')html=viewCreate('family');
   else if(parts[1]==='style'&&STYLES.some(x=>x.id===parts[2]))html=viewStyle(parts[2]); else if(r==='/my-puzzles')html=viewPortraits();
-  else if(parts[1]==='editor')html=viewEditor(parts[2]); else if(r==='/support')html=viewSupport(); else if(POLICIES[parts[1]]&&parts.length===2)html=viewPolicy(parts[1]);
+  else if(parts[1]==='editor')html=viewEditor(parts[2]); else if(r==='/support')html=viewSupport(); else if(r==='/order-complete')html=viewThanks(); else if(POLICIES[parts[1]]&&parts.length===2)html=viewPolicy(parts[1]);
   else html=viewNotFound();
   if(changed||!anchor){app.innerHTML=html; S.sheet=null; window.scrollTo(0,0)}
   if(anchor)setTimeout(()=>document.getElementById(anchor)?.scrollIntoView({behavior:'smooth'}),30);
@@ -898,7 +916,7 @@ document.addEventListener('click',e=>{
   else if(a==='popsubmit'){t.closest('[data-modal]').remove();toast('Code sent! (demo)')}
   else if(a==='couponrm'){setCoupon('');setOverlay(cartOverlay())}
   else if(a==='couponapply'||a==='couponform'){e.preventDefault();const v=(document.getElementById('couponIn')?.value||'').trim().toUpperCase(),k=COUPONS[v];if(k&&k.valid()){setCoupon(v);setOverlay(cartOverlay());toast(k.label+': '+k.pct+'% off applied')}else{const m=document.getElementById('couponMsg');if(m)m.textContent=k?'That code has expired.':'That code is not valid.'}}
-  else if(a==='checkout'){toast('Checkout is coming soon – we are not taking orders yet. Your puzzles are saved in this tab.')}
+  else if(a==='checkout'){doCheckout(t)}
   else if(a==='fakelogin'){e.preventDefault()}
   else if(t.dataset.rm!==undefined){S.cart.splice(+t.dataset.rm,1);save();setOverlay(cartOverlay());refreshChrome()}
   else if(t.dataset.q){chatAsk(t.dataset.q)}
@@ -1179,6 +1197,20 @@ function viewPolicy(slug){
   return `${nav(false)}<div class="pt-16"></div><main id="main" class="max-w-3xl mx-auto px-5 py-10 sm:py-14 pb-24"><p class="text-sm text-muted-brown mb-2">Last updated: ${POLICY_UPDATED}</p><h1 class="font-display font-bold text-3xl sm:text-4xl mb-4">${p.title}</h1>
    <p class="text-xs rounded border border-yellow-400 bg-yellow-50 px-3 py-2 mb-8">Draft for review. Highlighted items still need confirmation from the business before this page is published.</p>
    ${p.sections.map((s,i)=>`<section class="mb-7"><h2 class="font-display font-semibold text-xl mb-2">${i+1}. ${s[0]}</h2>${s[1].map(t=>`<p class="text-[#3E3832] leading-relaxed mb-3 [&_a]:underline [&_a]:text-brand">${tbc(t)}</p>`).join('')}</section>`).join('')}</main>${footer()}`;
+}
+
+/* Thank-you page (Whop sends the buyer back here with ?order=..&payment=..&status=..). This is display only: fulfilment is triggered by the signed webhook, never by this URL. */
+function viewThanks(){
+  const q=new URLSearchParams(location.search),st=q.get('status')||'',ord=(q.get('order')||'').replace(/[^a-f0-9]/g,'').slice(0,8).toUpperCase();
+  const done=st==='succeeded';
+  if(done){S.cart=[];setCoupon('');save()}
+  const head=done?'Thank you! Your order is in.':(st==='failed'||st==='canceled'?'Payment was not completed':'We are confirming your payment');
+  const body=done
+    ?`<p class="text-muted-brown mb-6">${ord?`Your order number is <strong class="text-ink">${ord}</strong>. `:''}Each puzzle is printed just for you, so please allow a few business days for printing before it ships. Shipping is free.</p><p class="text-muted-brown mb-8">Questions about your order? <a href="/support" class="underline font-semibold">Contact us</a> and include your order number.</p><a href="/create" class="btn-primary !w-auto px-8 inline-flex">Make another puzzle</a>`
+    :(st==='failed'||st==='canceled'
+      ?`<p class="text-muted-brown mb-8">No charge was made. Your puzzles are still saved in your cart, so you can try again whenever you are ready.</p><a href="/my-puzzles" class="btn-primary !w-auto px-8 inline-flex">Back to my puzzles</a>`
+      :`<p class="text-muted-brown mb-8">This can take a minute. If you were charged, your order is safe: we will email you. Questions? <a href="/support" class="underline font-semibold">Contact us</a>.</p><a href="/" class="btn-primary !w-auto px-8 inline-flex">Back to the homepage</a>`);
+  return `${nav(false)}<div class="pt-16"></div><main id="main" class="max-w-xl mx-auto px-5 py-24 text-center"><div class="flex justify-center mb-5">${markSvg(56)}</div><h1 class="font-display font-bold text-4xl mb-3">${head}</h1>${body}</main>${footer()}`;
 }
 const viewNotFound=()=>`${nav(false)}<div class="pt-16"></div><main id="main" class="max-w-xl mx-auto px-5 py-24 text-center"><h1 class="font-display font-bold text-4xl mb-3">Page not found</h1><p class="text-muted-brown mb-8">The page you are looking for does not exist or has moved.</p><a href="/" class="btn-primary !w-auto px-8 inline-flex">Back to the homepage</a></main>${footer()}`;
 

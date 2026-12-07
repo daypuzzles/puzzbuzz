@@ -282,7 +282,7 @@ async function adminPrint(req, env, url) {
     store: async (buf, kind) => { const id = randomId(); await env.IMAGES.put(id, buf, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { kind, at: new Date().toISOString() } }); return id; },
     publicUrl: id => `${url.origin}/img/${id}`,
   };
-  const r = await makePrintArtwork(env, deps, { bytes, opt: String(b.opt || ''), orient: b.orient === 'landscape' ? 'landscape' : 'portrait' });
+  const r = await makePrintArtwork(env, deps, { bytes, opt: String(b.opt || ''), orient: b.orient === 'landscape' ? 'landscape' : 'portrait', kind: ['photo', 'drawing', 'upload'].includes(b.kind) ? b.kind : 'upload' });
   return json({ ...r, url: deps.publicUrl(r.id) });
 }
 

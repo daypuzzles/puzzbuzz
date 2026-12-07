@@ -5,11 +5,18 @@ import PRINT from './print_map.json';
 const JPEG_Q = 92;
 const MAX_INTERP = 1.25; // up to x1.25 plain resampling is not visible in print; above that use Bria
 
-// Smallest Bria factor (2, 3 or 4) that leaves at most MAX_INTERP of plain resampling; fewer megapixels = lower cost.
-export function pickFactor(needed) {
-  for (const f of [2, 3, 4]) if (needed / f <= MAX_INTERP) return f;
-  return 4;
+// Smallest factor from `list` that leaves at most MAX_INTERP of plain resampling; fewer megapixels = lower cost.
+export function pickFactor(needed, list = [2, 3, 4]) {
+  for (const f of list) if (needed / f <= MAX_INTERP) return f;
+  return list[list.length - 1];
 }
+
+// Which Bria model. Photoreal AI results -> Increase Resolution (x2/x4, $0.032, sharper, may invent fine detail).
+// Drawings/cartoon/pop-art and anything the customer uploaded themselves -> Upscale Exact (x2/x3/x4, $0.064,
+// faithful: no invented faces/teeth, clean line art). Tested on 51 samples, see tools/out/upscaler-compare2.
+export const DRAWING_STYLES = new Set(['cartoon', 'popart', 'rainbow', 'sketch', 'snowkid']);
+export function modelFor(kind) { return kind === 'photo' ? 'increase' : 'exact'; }
+const INC_MAX_AREA = 8192 * 8192;
 
 export function printSpec(opt, orient) {
   const s = PRINT[opt];
@@ -29,7 +36,7 @@ async function transform(env, bytes, opts, q = JPEG_Q) {
  * @param deps { bria(path,payload,opts)->url, store(bytes,kind)->id, publicUrl(id)->string }
  * @returns { id, W, H, srcW, srcH, cropW, cropH, factor, orient, vid, ms }
  */
-export async function makePrintArtwork(env, deps, { bytes, opt, orient }) {
+export async function makePrintArtwork(env, deps, { bytes, opt, orient, kind = 'upload' }) {
   const t0 = Date.now();
   const spec = printSpec(opt, orient);
   if (!spec) throw new Error('unknown option');
@@ -49,10 +56,22 @@ export async function makePrintArtwork(env, deps, { bytes, opt, orient }) {
   // Upscale with Bria only as much as needed, never more than x4.
   const needed = W / cw;
   let factor = 1;
+  let model = 'none';
   if (needed > MAX_INTERP) {
-    factor = pickFactor(needed);
+    model = modelFor(kind);
+    if (model === 'increase') {
+      factor = pickFactor(needed, [2, 4]);
+      if (cw * factor * ch * factor > INC_MAX_AREA) model = 'exact'; // beyond Increase Resolution's size limit
+    }
+    if (model === 'exact') factor = pickFactor(needed);
     const tmp = await deps.store(cur, 'print-src');
-    const url = await deps.bria('/v2/image/upscale/exact', { image: deps.publicUrl(tmp), upscale_factor: factor, output_type: 'jpeg' }, { sync: false, timeoutMs: 170000 });
+    const image = deps.publicUrl(tmp);
+    const run = m => m === 'increase'
+      ? deps.bria('/v2/image/edit/increase_resolution', { image, desired_increase: factor }, { sync: false, timeoutMs: 170000 })
+      : deps.bria('/v2/image/upscale/exact', { image, upscale_factor: factor, output_type: 'jpeg' }, { sync: false, timeoutMs: 170000 });
+    let url;
+    try { url = await run(model); }
+    catch (e) { if (model !== 'increase') throw e; model = 'exact'; factor = pickFactor(needed); url = await run('exact'); } // fall back
     const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
     if (!r.ok) throw new Error('upscale fetch failed');
     cur = await r.arrayBuffer();
@@ -61,5 +80,5 @@ export async function makePrintArtwork(env, deps, { bytes, opt, orient }) {
   // Final exact-size render (small interpolation if x4 was not enough, or a downscale).
   const fin = await transform(env, cur, { width: W, height: H, fit: 'cover' }, JPEG_Q);
   const id = await deps.store(fin, 'print');
-  return { id, W, H, srcW: sw, srcH: sh, cropW: cw, cropH: ch, factor, interp: Math.max(1, +(W / (cw * factor)).toFixed(2)), orient: spec.orient, vid: spec.vid, bp: spec.bp, prov: spec.prov, bytes: fin.byteLength, ms: Date.now() - t0 };
+  return { id, model, kind, W, H, srcW: sw, srcH: sh, cropW: cw, cropH: ch, factor, interp: Math.max(1, +(W / (cw * factor)).toFixed(2)), orient: spec.orient, vid: spec.vid, bp: spec.bp, prov: spec.prov, bytes: fin.byteLength, ms: Date.now() - t0 };
 }

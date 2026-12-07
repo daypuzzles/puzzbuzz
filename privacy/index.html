@@ -198,7 +198,7 @@ details[open]{border-color:rgba(255,183,3,.5)}
 /* ============================================================
    CONFIG — everything that should come from the Printify API later
    Source of truth for now: the Printify catalog screenshot (provider "Generic brand").
-   `est:true` = per-size price is an ESTIMATE (Printify only showed "From USD x").
+   Costs below are real Printify item costs (probed through the API, Printify Choice, US; see tools/printify_costs.mjs).
    Printify cost -> retail price via MARKUP (your margin).
    ============================================================ */
 /* Reviews: add real, verified customer reviews here ({text,name,place,rating?,verified:true}).
@@ -215,12 +215,12 @@ const CONTACT = 'office@dreamypuzzles.com';
 /* AI Studio backend. Leave url empty for DEMO mode (no server, sample results).
    After deploying the Worker, paste its URL and your Turnstile SITE key (public, safe to commit). */
 const API = { url: 'https://api.dreamypuzzles.com', siteKey: '0x4AAAAAAGijvBmJ5hXkZvyn' };
-const MARKUP = 2.2;
+const MARKUP = 3;   // retail = Printify item cost x 3. Shipping is free for the customer (we absorb it).
 const retail = c => Math.round(c * MARKUP) - 0.01;
 const money = n => '$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
 
 const PRODUCTS = [
-  { id:'tin',     name:'Jigsaw Puzzle with Tin',        from:17.97, premium:13.64, sizes:6, providers:2, box:'tin',
+  { id:'tin',     name:'Jigsaw Puzzle with Tin',        from:20.91, premium:13.64, sizes:6, providers:2, box:'tin',
     tag:'Gift-ready keepsake', blurb:'Arrives in a collectible metal tin. The most giftable puzzle we make.',
     bullets:['Collectible metal tin storage','Your photo printed edge-to-edge','Perfect for stockings and desk displays'] },
   { id:'kids',    name:"Kids' Puzzle, 30-Piece",        from:12.53, premium:9.82,  sizes:2, providers:2, box:'kraft',
@@ -229,20 +229,20 @@ const PRODUCTS = [
   { id:'classic', name:'Puzzle (120, 252, 500-Piece)',  from:13.93, premium:10.91, sizes:3, providers:2, box:'black',
     tag:'Family favorite', blurb:'The classic family-night puzzle in three sizes.',
     bullets:['Three piece counts to choose from','Sturdy black presentation box','Great for family game night'] },
-  { id:'premium', name:'Puzzle (110, 252, 520, 1014-Piece)', from:8.38, premium:6.26, sizes:8, providers:2, box:'black', best:true,
+  { id:'premium', name:'Puzzle (110, 252, 520, 1014-Piece)', from:8.36, premium:6.26, sizes:8, providers:2, box:'black', best:true,
     tag:'Bestseller', blurb:'Our widest range, from a quick afternoon to a serious challenge.',
     bullets:['Four piece counts, portrait or landscape','Premium smooth-cut pieces','Best value per puzzle'] },
 ];
 // Piece-count options used by the configurator ( cost = Printify base cost, est = estimated )
 const OPTIONS = [
   { id:'k30',   pc:30,   type:"Kids' Puzzle",        cost:12.53, prod:'kids' },
-  { id:'p110',  pc:110,  type:'Premium Puzzle',      cost:8.38,  prod:'premium' },
+  { id:'p110',  pc:110,  type:'Premium Puzzle',      cost:8.36,  prod:'premium' },
   { id:'c120',  pc:120,  type:'Classic Puzzle',      cost:13.93, prod:'classic' },
-  { id:'p252',  pc:252,  type:'Premium Puzzle',      cost:11.40, prod:'premium', est:true },
-  { id:'t252',  pc:252,  type:'Puzzle with Tin',     cost:17.97, prod:'tin' },
-  { id:'p520',  pc:520,  type:'Premium Puzzle',      cost:14.90, prod:'premium', est:true },
-  { id:'c500',  pc:500,  type:'Classic Puzzle',      cost:19.20, prod:'classic', est:true },
-  { id:'p1014', pc:1014, type:'Premium Puzzle',      cost:21.60, prod:'premium', est:true },
+  { id:'p252',  pc:252,  type:'Premium Puzzle',      cost:12.53, prod:'premium' },
+  { id:'t252',  pc:252,  type:'Puzzle with Tin',     cost:20.91, prod:'tin' },
+  { id:'p520',  pc:520,  type:'Premium Puzzle',      cost:16.70, prod:'premium' },
+  { id:'c500',  pc:500,  type:'Classic Puzzle',      cost:22.14, prod:'classic' },
+  { id:'p1014', pc:1014, type:'Premium Puzzle',      cost:28.44, prod:'premium' },
 ];
 const GRID = { 30:[6,5],110:[11,10],120:[12,10],252:[18,14],500:[25,20],520:[26,20],1014:[39,26] };
 const BOXES = [

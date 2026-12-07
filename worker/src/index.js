@@ -408,6 +408,13 @@ export default {
         if (!ID_RE.test(id)) throw new HttpError(400, 'bad_input', 'id');
         return json(await (await env.FULFIL.get(id)).status());
       }
+      if (req.method === 'POST' && url.pathname === '/admin/order-restart') {
+        adminAuth(req, env);
+        const id = String(url.searchParams.get('id') || '');
+        if (!ID_RE.test(id)) throw new HttpError(400, 'bad_input', 'id');
+        const inst = await env.FULFIL.get(id); await inst.restart();
+        return json({ restarted: id });
+      }
       if (req.method === 'GET' && url.pathname === '/admin/printify-ping') { adminAuth(req, env); return json(await printifyHealth(env)); }
       if (req.method === 'POST' && url.pathname === '/api/original') {
         if (!okOrigin) throw new HttpError(403, 'forbidden_origin', 'This site is not allowed to use the API.');

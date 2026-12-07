@@ -53,7 +53,7 @@ export class Fulfil extends WorkflowEntrypoint {
       send_shipping_notification: whopEnv === 'production',
       address_to: { first_name: first, last_name: rest.join(' ') || first, email: email || '', phone: phone || '0000000000', country: address.country, region: address.state || '', address1: address.line1, address2: address.line2 || '', city: address.city, zip: address.postal_code },
     };
-    const pfOrder = await step.do('printify-order', { retries: { limit: 0 }, timeout: '2 minutes' }, async () => {
+    const pfOrder = await step.do('printify-order', { retries: { limit: 0, delay: '1 second' }, timeout: '2 minutes' }, async () => {
       const o = await pf(env, `/shops/${env.PRINTIFY_SHOP_ID}/orders.json`, { method: 'POST', body: JSON.stringify(body) });
       return { id: o.id };
     });
@@ -70,7 +70,7 @@ export class Fulfil extends WorkflowEntrypoint {
       return { order, printify: pfOrder.id, status, sandbox: true };
     }
     if (env.PRINTIFY_AUTO_PRODUCE === '1') {
-      await step.do('send-to-production', { retries: { limit: 0 } }, async () => { await pf(env, `/shops/${env.PRINTIFY_SHOP_ID}/orders/${pfOrder.id}/send_to_production.json`, { method: 'POST' }); return true; });
+      await step.do('send-to-production', { retries: { limit: 0, delay: '1 second' }, timeout: '2 minutes' }, async () => { await pf(env, `/shops/${env.PRINTIFY_SHOP_ID}/orders/${pfOrder.id}/send_to_production.json`, { method: 'POST' }); return true; });
     }
     return { order, printify: pfOrder.id, status, produced: env.PRINTIFY_AUTO_PRODUCE === '1' };
   }

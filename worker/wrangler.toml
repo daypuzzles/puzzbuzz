@@ -16,6 +16,10 @@ MAX_UPLOAD_MB = "5"       # max size of an uploaded photo
 MAX_PROMPT_CHARS = "400"
 
 # ---- Storage for generated images (auto-deleted by a lifecycle rule) ----
+# Image transforms (crop/resize for print artwork). NOT named IMAGES (that is the R2 binding).
+[images]
+binding = "TX"
+
 [[r2_buckets]]
 binding = "IMAGES"
 bucket_name = "puzzbuzz-images"

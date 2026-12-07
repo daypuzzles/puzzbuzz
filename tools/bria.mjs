@@ -10,7 +10,7 @@ export function token() {
 }
 export async function bria(path, payload) {
   const H = { 'content-type': 'application/json', api_token: token() };
-  let r = await fetch(BASE + path, { method: 'POST', headers: H, body: JSON.stringify({ ...payload, sync: true }) });
+  let r = await fetch(BASE + path, { method: 'POST', headers: H, body: JSON.stringify({ sync: true, ...payload }) });
   let j = await r.json().catch(() => ({}));
   if (r.status >= 400) throw new Error(`${path} -> ${r.status} ${JSON.stringify(j).slice(0, 200)}`);
   for (let i = 0; i < 60 && !j.result && (j.status_url || j.request_id); i++) {

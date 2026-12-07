@@ -18,6 +18,7 @@ const BRIA = 'https://engine.prod.bria-api.com';
 const ID_RE = /^[a-f0-9]{32}$/;
 const ASPECTS = new Set(['1:1', '3:4', '4:3', '2:3', '3:2']);
 import STYLE_RECIPES from './style_recipes.json';
+import { makePrintArtwork } from './print.js';
 
 const IMG_MAGIC = [
   { type: 'image/jpeg', ok: b => b[0] === 0xff && b[1] === 0xd8 },
@@ -266,6 +267,25 @@ async function serveImage(env, id) {
   });
 }
 
+// Admin-only dry run of the print pipeline (needs the ADMIN_TOKEN secret). Not used by the public site.
+async function adminPrint(req, env, url) {
+  const tok = env.ADMIN_TOKEN || '';
+  const got = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (!tok || got.length !== tok.length || got !== tok) throw new HttpError(404, 'not_found', 'Not found.');
+  const b = await req.json().catch(() => ({}));
+  if (!ID_RE.test(b.image_id || '')) throw new HttpError(400, 'bad_input', 'image_id required.');
+  const obj = await env.IMAGES.get(b.image_id);
+  if (!obj) throw new HttpError(404, 'not_found', 'Source not found.');
+  const bytes = await obj.arrayBuffer();
+  const deps = {
+    bria: (path, payload, o) => bria(env, path, payload, o),
+    store: async (buf, kind) => { const id = randomId(); await env.IMAGES.put(id, buf, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { kind, at: new Date().toISOString() } }); return id; },
+    publicUrl: id => `${url.origin}/img/${id}`,
+  };
+  const r = await makePrintArtwork(env, deps, { bytes, opt: String(b.opt || ''), orient: b.orient === 'landscape' ? 'landscape' : 'portrait' });
+  return json({ ...r, url: deps.publicUrl(r.id) });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -278,6 +298,7 @@ export default {
       if (url.pathname === '/health') return json({ ok: true });
       if (req.method === 'GET' && url.pathname.startsWith('/img/')) return withCors(await serveImage(env, url.pathname.slice(5)));
 
+      if (req.method === 'POST' && url.pathname === '/admin/print') return await adminPrint(req, env, url);
       if (req.method !== 'POST' || !url.pathname.startsWith('/api/')) throw new HttpError(404, 'not_found', 'Not found.');
       if (!okOrigin) throw new HttpError(403, 'forbidden_origin', 'This site is not allowed to use the API.');
       const len = Number(req.headers.get('content-length') || 0);

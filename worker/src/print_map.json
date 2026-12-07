@@ -1,0 +1,10 @@
+{
+  "k30":   { "bp": 1155, "prov": 28, "vid": { "portrait": 91357, "landscape": 88140 }, "px": { "portrait": [3600, 4500], "landscape": [4500, 3600] } },
+  "p110":  { "bp": 1149, "prov": 28, "vid": { "portrait": 87923, "landscape": 87919 }, "px": { "portrait": [2550, 3150], "landscape": [3150, 2550] } },
+  "p252":  { "bp": 1149, "prov": 28, "vid": { "portrait": 87924, "landscape": 87920 }, "px": { "portrait": [3450, 4395], "landscape": [4395, 3450] } },
+  "p520":  { "bp": 1149, "prov": 28, "vid": { "portrait": 87925, "landscape": 87921 }, "px": { "portrait": [5100, 6300], "landscape": [6300, 5100] } },
+  "p1014": { "bp": 1149, "prov": 28, "vid": { "portrait": 87917, "landscape": 87922 }, "px": { "portrait": [5768, 8700], "landscape": [8700, 5768] } },
+  "c120":  { "bp": 616,  "prov": 1,  "vid": { "landscape": 72663 }, "px": { "landscape": [3150, 2550] } },
+  "c500":  { "bp": 616,  "prov": 1,  "vid": { "landscape": 72665 }, "px": { "landscape": [6150, 4950] } },
+  "t252":  { "bp": 532,  "prov": 59, "vid": { "landscape": 68984 }, "px": { "landscape": [4200, 3300] } }
+}

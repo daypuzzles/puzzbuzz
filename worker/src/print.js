@@ -3,6 +3,13 @@
 import PRINT from './print_map.json';
 
 const JPEG_Q = 92;
+const MAX_INTERP = 1.25; // up to x1.25 plain resampling is not visible in print; above that use Bria
+
+// Smallest Bria factor (2, 3 or 4) that leaves at most MAX_INTERP of plain resampling; fewer megapixels = lower cost.
+export function pickFactor(needed) {
+  for (const f of [2, 3, 4]) if (needed / f <= MAX_INTERP) return f;
+  return 4;
+}
 
 export function printSpec(opt, orient) {
   const s = PRINT[opt];
@@ -42,8 +49,8 @@ export async function makePrintArtwork(env, deps, { bytes, opt, orient }) {
   // Upscale with Bria only as much as needed, never more than x4.
   const needed = W / cw;
   let factor = 1;
-  if (needed > 1.02) {
-    factor = Math.min(4, Math.ceil(needed));
+  if (needed > MAX_INTERP) {
+    factor = pickFactor(needed);
     const tmp = await deps.store(cur, 'print-src');
     const url = await deps.bria('/v2/image/upscale/exact', { image: deps.publicUrl(tmp), upscale_factor: factor, output_type: 'jpeg' }, { sync: false, timeoutMs: 170000 });
     const r = await fetch(url, { signal: AbortSignal.timeout(60000) });

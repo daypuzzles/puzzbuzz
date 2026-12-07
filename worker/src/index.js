@@ -316,12 +316,13 @@ async function handleCheckout(env, url, body) {
 
 async function handleWhopWebhook(req, env) {
   const raw = await req.text();
-  if (!(await verifyWebhook(env, req.headers, raw))) return new Response('bad signature', { status: 401 });
+  const signedBy = await verifyWebhook(env, req.headers, raw);
+  if (!signedBy) return new Response('bad signature', { status: 401 });
   let ev; try { ev = JSON.parse(raw); } catch (e) { return new Response('bad json', { status: 400 }); }
   if (ev.type === 'payment.succeeded') {
     const d = ev.data || {};
     // TODO fulfilment: dedupe on webhook-id, verify amount vs priceCart(metadata), US address, then print pipeline -> Printify.
-    console.log('payment.succeeded', JSON.stringify({ pay: d.id, order: d.metadata && d.metadata.order_id, total: d.total && d.total.amount, country: d.shipping_address && d.shipping_address.country }));
+    console.log('payment.succeeded', JSON.stringify({ env: signedBy, pay: d.id, order: d.metadata && d.metadata.order_id, total: d.total && d.total.amount, country: d.shipping_address && d.shipping_address.country }));
   }
   return new Response('ok');
 }
@@ -346,7 +347,7 @@ export default {
 
       if (req.method === 'POST' && url.pathname === '/admin/print') return await adminPrint(req, env, url);
       if (req.method === 'POST' && url.pathname === '/webhook/whop') return await handleWhopWebhook(req, env);
-      if (req.method === 'GET' && url.pathname === '/admin/whop-ping') { adminAuth(req, env); const r = await whopPing(env); return json({ status: r.status, ok: r.ok, env: env.WHOP_ENV || 'sandbox', keys: Object.keys(r.body || {}), error: r.ok ? undefined : r.body }); }
+      if (req.method === 'GET' && url.pathname === '/admin/whop-ping') { adminAuth(req, env); const r = await whopPing(env); return json({ status: r.status, ok: r.ok, env: env.WHOP_ENV || 'sandbox', product: (env.WHOP_ENV === 'production' ? env.WHOP_PRODUCT_ID_PROD : env.WHOP_PRODUCT_ID) || null, keys: Object.keys(r.body || {}), error: r.ok ? undefined : r.body }); }
       if (req.method !== 'POST' || !url.pathname.startsWith('/api/')) throw new HttpError(404, 'not_found', 'Not found.');
       if (!okOrigin) throw new HttpError(403, 'forbidden_origin', 'This site is not allowed to use the API.');
       const len = Number(req.headers.get('content-length') || 0);

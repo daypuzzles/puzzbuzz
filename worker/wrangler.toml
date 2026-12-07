@@ -11,7 +11,8 @@ routes = [{ pattern = "api.dreamypuzzles.com", custom_domain = true }]
 # Only these browser origins may call the API. Origin = scheme + host (no path).
 ALLOWED_ORIGINS = "https://dreamypuzzles.com,https://www.dreamypuzzles.com,http://localhost:8000"
 WHOP_ENV = "sandbox"
-WHOP_PRODUCT_ID = "prod_LtFLa7nZvQduF"
+WHOP_PRODUCT_ID = "prod_LtFLa7nZvQduF"        # sandbox product
+WHOP_PRODUCT_ID_PROD = "prod_WavgWiFu0eTI3"   # production product (inactive until WHOP_ENV = "production")
 SITE_URL = "https://dreamypuzzles.com"
 DAILY_PER_IP = "10"       # AI actions per visitor (IP) per day
 DAILY_GLOBAL = "200"      # AI actions for the whole site per day (hard spend cap)

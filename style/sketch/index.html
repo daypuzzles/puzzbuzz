@@ -359,17 +359,22 @@ function puzzleHTML(art,{orient='portrait',pc=252,box='black',edge=1,cls='',cap=
 const styleArt=(st,o={})=>motifArt(st,{w:o.orient==='landscape'?400:300,h:o.orient==='landscape'?300:400,variant:o.variant||0});
 
 /* ---------- State ---------- */
+/* Cart, puzzles and coupon live in localStorage (shared by all tabs, survives closing the tab) and expire after 7 days,
+   the same time the AI Studio results are kept on the server. */
+const KEEP=7*864e5;
+const store={get(k){try{const r=JSON.parse(localStorage.getItem(k)||'null');if(r&&r.t&&Date.now()-r.t<KEEP)return r.v;if(r)localStorage.removeItem(k)}catch(e){}return null},
+  set(k,v){localStorage.setItem(k,JSON.stringify({t:Date.now(),v}))},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const S = {
-  route:'', portraits:JSON.parse(sessionStorage.getItem('pz_p')||'[]').filter(p=>!p.generating), cart:JSON.parse(sessionStorage.getItem('pz_c')||'[]'),
+  route:'', portraits:(store.get('pz_p')||[]).filter(p=>!p.generating&&Date.now()-(p.created||0)<KEEP), cart:store.get('pz_c')||[],
   cfg:{opt:'p252',orient:'portrait',box:'black',edge:1,variant:0}, sheet:null, lastScroll:0, drawer:false, cartOpen:false, popupShown:false,
 };
-const save=()=>{try{sessionStorage.setItem('pz_p',JSON.stringify(S.portraits));sessionStorage.setItem('pz_c',JSON.stringify(S.cart))}catch(e){toast('Storage full – photo kept in this tab only')}};
+const save=()=>{try{store.set('pz_p',S.portraits);store.set('pz_c',S.cart)}catch(e){toast('Storage full – photo kept in this tab only')}};
 const $=s=>document.querySelector(s);
 /* Coupons: the Christmas sale code applies 20% to the cart. It is applied automatically when a visitor arrives via a Christmas button
    (data-promo) or a link with ?promo=christmas, and can also be typed in the cart. The server must recompute the discount at checkout. */
 const COUPONS={CHRISTMAS20:{pct:20,label:'Christmas Sale',valid:()=>SEASONAL}};
-try{S.coupon=sessionStorage.getItem('pz_k')||''}catch(e){S.coupon=''}
-const setCoupon=c=>{S.coupon=c||'';try{c?sessionStorage.setItem('pz_k',c):sessionStorage.removeItem('pz_k')}catch(e){}};
+S.coupon=store.get('pz_k')||'';
+const setCoupon=c=>{S.coupon=c||'';try{c?store.set('pz_k',c):store.del('pz_k')}catch(e){}};
 const couponOK=()=>{const k=COUPONS[S.coupon];return k&&k.valid()?k:null};
 const cartMath=()=>{const sub=S.cart.reduce((a,x)=>a+x.qty*x.price,0),k=couponOK(),disc=k?Math.round(sub*k.pct)/100:0;return{sub,disc,total:Math.round((sub-disc)*100)/100,k}};
 const applyXmas=quiet=>{if(!SEASONAL||couponOK())return;setCoupon('CHRISTMAS20');if(!quiet)toast('Christmas Sale: 20% off is applied to your cart')};
@@ -983,7 +988,7 @@ async function applyStyle(styleId,photo){
     styleModal(`<p class="font-bold text-[#B33A2B]">That did not work</p><p class="text-sm mt-1">${escH(e.message)}</p>${e.detail?`<p class="text-[11px] text-muted-brown mt-2 break-words select-all">${escH(e.detail)}</p>`:''}<div class="grid gap-2 mt-4"><button type="button" data-act="styleretry" class="btn-primary">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 font-semibold hover:border-ink">Use my original photo</button></div>`);
   }
 }
-/* Originals are kept at full quality in IndexedDB (sessionStorage only holds the small preview) so print artwork can use the real photo. */
+/* Originals are kept at full quality in IndexedDB (local storage only holds the small preview) so print artwork can use the real photo. */
 const ORIG={db(){return this._d||(this._d=new Promise((res,rej)=>{const r=indexedDB.open('pz_orig',1);r.onupgradeneeded=()=>r.result.createObjectStore('o');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
   async put(id,blob){try{const d=await this.db();await new Promise((res,rej)=>{const t=d.transaction('o','readwrite');t.objectStore('o').put({blob,at:Date.now()},id);t.oncomplete=res;t.onerror=()=>rej(t.error)});return true}catch(e){return false}},
   async get(id){try{const d=await this.db();return await new Promise((res,rej)=>{const r=d.transaction('o').objectStore('o').get(id);r.onsuccess=()=>res(r.result&&r.result.blob||null);r.onerror=()=>rej(r.error)})}catch(e){return null}}};
@@ -1158,7 +1163,7 @@ const POLICIES={
   ['Photos of children and other people',['If you upload a photo of a person, you confirm that you have the right to use it and, where required, that person\'s consent (or that of their parent or guardian). We do not knowingly collect personal information directly from children, and the site is not intended for children under 18.']],
   ['Who we share information with',['We share only what is needed to run the service with: Printify and its production and shipping partners (your puzzle image, name, address and contact details so the product can be printed and delivered); Bria AI (images and text for AI features); Cloudflare (hosting, bot protection and temporary storage); GitHub (hosting of the website files); Whop (payments).','We do not sell your personal information. We may disclose information if the law requires it or to protect our rights and users.']],
   ['International transfers',['Our providers may process information in countries other than yours. We sell only to customers in the United States. Our providers may process data in the United States and other countries and apply their own contractual and security safeguards.']],
-  ['How long we keep information',['AI Studio results: automatically deleted after 7 days. Your puzzles and cart are held in your browser\'s session storage and disappear when you close the tab.','Order records and the print files for ordered puzzles are kept as needed to deliver the order, handle support, and meet accounting and legal duties. Order records are kept for up to 7 years for accounting and legal reasons. The print files we store are deleted automatically after 7 days; Printify keeps its own copy according to its own policy.']],
+  ['How long we keep information',['AI Studio results: automatically deleted after 7 days. Your puzzles and cart are kept in your browser\'s local storage for up to 7 days so they survive closing the tab, and are not sent to us until you check out. You can clear them any time by clearing your browser data.','Order records and the print files for ordered puzzles are kept as needed to deliver the order, handle support, and meet accounting and legal duties. Order records are kept for up to 7 years for accounting and legal reasons. The print files we store are deleted automatically after 7 days; Printify keeps its own copy according to its own policy.']],
   ['Your rights',['Depending on where you live you may have the right to access, correct, delete, restrict or port your information, to object to certain uses, to withdraw consent, and to complain to your data protection authority. To make a request, email <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>. We may need to verify your identity first. We aim to answer within 30 days.']],
   ['Security',['We use HTTPS, keep service credentials out of the website code, and protect the AI features with bot checks and rate limits. No online service is completely secure, so we cannot guarantee absolute security.']],
   ['Cookies and similar technologies',['See our <a href="/cookies">Cookie Policy</a>.']],
@@ -1207,7 +1212,7 @@ const POLICIES={
   ['Contact',['<a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>']]]},
  cookies:{title:'Cookie Policy',desc:'The cookies and browser storage DreamyPuzzles uses, and the third-party services that may set them.',sections:[
   ['What this policy covers',['This policy explains the cookies and similar browser storage used on dreamypuzzles.com.']],
-  ['What we use',['<b>Session storage.</b> Your puzzles and cart are kept in your browser\'s session storage so they survive page changes. They are removed when you close the tab. This storage is essential for the site to work.','We do not currently use advertising or analytics cookies. If we add them, we will update this page and ask for consent where the law requires it.']],
+  ['What we use',['<b>Local storage.</b> Your puzzles and cart are kept in your browser\'s local storage for up to 7 days so they survive page changes and closing the tab. This storage is essential for the site to work.','We do not currently use advertising or analytics cookies. If we add them, we will update this page and ask for consent where the law requires it.']],
   ['Third-party services',['<b>Cloudflare Turnstile</b> is used in the AI Studio to tell humans from bots. It may set cookies or read browser signals for that purpose.','<b>Google Fonts</b> loads our typefaces from Google\'s servers, which means your IP address is sent to Google when the page loads. ','When payments are enabled, our payment provider may set its own cookies. Whop']],
   ['Managing cookies',['You can block or delete cookies and site storage in your browser settings. Blocking essential storage may stop parts of the site, such as the cart, from working.']],
   ['Contact',['<a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>']]]},

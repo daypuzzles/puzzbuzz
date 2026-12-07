@@ -19,6 +19,10 @@ PRINTIFY_SHOP_ID = "30055339"
 PRINTIFY_AUTO_PRODUCE = "0"   # "1" = send to production automatically; "0" = leave orders on-hold for manual approval
 DAILY_PER_IP = "10"       # AI actions per visitor (IP) per day
 DAILY_GLOBAL = "200"      # AI actions for the whole site per day (hard spend cap)
+DAILY_ORIG_PER_IP = "30"       # photo uploads per visitor per day (/api/original)
+DAILY_ORIG_GLOBAL = "400"      # photo uploads for the whole site per day
+DAILY_CHECKOUT_PER_IP = "30"   # checkout creations per visitor per day
+DAILY_CHECKOUT_GLOBAL = "300"  # checkout creations for the whole site per day
 MAX_UPLOAD_MB = "5"       # max size of an uploaded photo
 MAX_PROMPT_CHARS = "400"
 

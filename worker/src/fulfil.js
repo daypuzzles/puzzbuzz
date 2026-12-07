@@ -3,6 +3,7 @@
 import { WorkflowEntrypoint } from 'cloudflare:workers';
 import { makePrintArtwork, DRAWING_STYLES } from './print.js';
 import { bria, randomId, ID_RE } from './index.js';
+import { notify } from './notify.js';
 
 const PF = 'https://api.printify.com/v1';
 async function pf(env, path, opts = {}) {
@@ -19,6 +20,25 @@ export async function printifyHealth(env) {
 
 export class Fulfil extends WorkflowEntrypoint {
   async run(event, step) {
+    const tag = event.payload.whopEnv === 'production' ? '' : '[TEST] ';
+    const short = String(event.payload.order || '').slice(0, 8);
+    try {
+      const out = await this.exec(event, step);
+      await step.do('notify-done', { retries: { limit: 2, delay: '10 seconds' } }, async () => {
+        await notify(this.env, `${tag}Order ${short} sent to Printify (${out.printify})${out.produced ? ' and to production' : ': ON HOLD, approve it in Printify'}.`);
+        return true;
+      });
+      return out;
+    } catch (e) {
+      await step.do('notify-fail', { retries: { limit: 2, delay: '10 seconds' } }, async () => {
+        await notify(this.env, `${tag}FULFILMENT FAILED for order ${event.payload.order}\n${String((e && e.message) || e).slice(0, 300)}\nRestart: POST /admin/order-restart?id=${event.payload.order}`);
+        return true;
+      });
+      throw e;
+    }
+  }
+
+  async exec(event, step) {
     const env = this.env;
     const { order, whopEnv, email, phone, address, items } = event.payload;
     const origin = (env.API_ORIGIN || 'https://api.dreamypuzzles.com').replace(/\/$/, '');

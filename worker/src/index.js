@@ -22,6 +22,7 @@ import { makePrintArtwork } from './print.js';
 import { priceCart } from './pricing.js';
 import { createCheckout, verifyWebhook, whopPing, whopGet } from './whop.js';
 import { printifyHealth } from './fulfil.js';
+import { notify } from './notify.js';
 export { Fulfil } from './fulfil.js';
 
 const IMG_MAGIC = [
@@ -82,6 +83,19 @@ async function charge(env, name, limit, delta) {
   const stub = env.QUOTA.get(env.QUOTA.idFromName(name));
   const r = await stub.fetch('https://q/', { method: 'POST', body: JSON.stringify({ day: today(), limit, delta }) });
   return r.json();
+}
+
+// Daily cap per visitor and for the whole site on a route, so one abuser cannot run up storage or API calls.
+async function capDaily(env, ip, name, perIp, global) {
+  const ipKey = name + ':' + (await sha256Hex((env.IP_SALT || '') + ip)).slice(0, 32);
+  const a = await charge(env, ipKey, perIp, 1);
+  if (!a.ok) throw new HttpError(429, 'daily_limit', 'Daily limit reached. Please try again tomorrow.');
+  const g = await charge(env, name + '-global', global, 1);
+  if (!g.ok) {
+    await charge(env, ipKey, perIp, -1);
+    await notify(env, `Daily site-wide limit reached for ${name} (${global}). Check for abuse.`);
+    throw new HttpError(503, 'site_busy', 'We are very busy right now. Please try again later.');
+  }
 }
 
 function allowedOrigins(env) {
@@ -195,7 +209,10 @@ async function handleApi(req, env, url, ip) {
   const T = { t0: Date.now() };
   const body = await req.json().catch(() => { throw new HttpError(400, 'bad_input', 'Invalid request.'); });
 
-  if (path === '/api/checkout') return await handleCheckout(env, url, body);
+  if (path === '/api/checkout') {
+    await capDaily(env, ip, 'checkout', Number(env.DAILY_CHECKOUT_PER_IP || 30), Number(env.DAILY_CHECKOUT_GLOBAL || 300));
+    return await handleCheckout(env, url, body);
+  }
 
   // Validate first (cheap, no cost to anyone).
   let plan;
@@ -319,6 +336,7 @@ async function handleCheckout(env, url, body) {
 
 async function recordAlert(env, key, info) {
   console.error('ORDER_ALERT', JSON.stringify({ key, ...info }));
+  await notify(env, `ORDER ALERT: ${info.reason}\norder/key: ${key}\npayment: ${info.pay || '-'}${info.action ? '\nAction: ' + info.action : ''}`);
   try { await env.IMAGES.put('alerts/' + key, JSON.stringify({ at: new Date().toISOString(), ...info }), { httpMetadata: { contentType: 'application/json' } }); } catch (e) { /* logged above */ }
 }
 
@@ -359,6 +377,7 @@ async function handleWhopWebhook(req, env) {
       items: items.map((it, i) => ({ ...it, orient: it.orient === 'landscape' ? 'l' : 'p', src: srcs[i] || '' })),
     } });
     console.log('fulfilment started', JSON.stringify({ env: signedBy, order, pay, lines: items.length }));
+    await notify(env, `${signedBy === 'production' ? 'NEW ORDER' : '[TEST] new order'}: $${(charged / 100).toFixed(2)}, ${items.reduce((n, x) => n + x.qty, 0)} puzzle(s)\norder ${order.slice(0, 8)} / payment ${pay}`);
   } catch (e) {
     if (/already|exists|duplicate/i.test(String(e && e.message))) { console.log('duplicate webhook for order', order); return new Response('ok'); }
     console.error('workflow create failed', e && e.message);
@@ -425,6 +444,7 @@ export default {
         const ip0 = req.headers.get('CF-Connecting-IP') || '0.0.0.0';
         const rl = await env.RL.limit({ key: ip0 });
         if (!rl.success) throw new HttpError(429, 'slow_down', 'Too many requests. Please wait a minute.');
+        await capDaily(env, ip0, 'orig', Number(env.DAILY_ORIG_PER_IP || 30), Number(env.DAILY_ORIG_GLOBAL || 400));
         const id = randomId();
         await env.IMAGES.put(id, await req.arrayBuffer(), { httpMetadata: { contentType: ct }, customMetadata: { kind: 'original', at: new Date().toISOString() } });
         return withCors(json({ id }));

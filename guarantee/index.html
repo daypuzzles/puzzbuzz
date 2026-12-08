@@ -25,10 +25,17 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@500;600;700&display=swap"></noscript>
+<link rel="preload" href="/assets/fonts/nunito-XRXV3I6Li01B.woff2" as="font" type="font/woff2" crossorigin>
+<style>/* Fonts are served from this site, so no visitor data is sent to Google. */
+@font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 500; font-stretch: 100%; font-display: swap; src: url(/assets/fonts/fredoka-X7n64b87HvSq.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 600; font-stretch: 100%; font-display: swap; src: url(/assets/fonts/fredoka-X7n64b87HvSq.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Fredoka'; font-style: normal; font-weight: 700; font-stretch: 100%; font-display: swap; src: url(/assets/fonts/fredoka-X7n64b87HvSq.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 400; font-display: swap; src: url(/assets/fonts/nunito-XRXV3I6Li01B.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 600; font-display: swap; src: url(/assets/fonts/nunito-XRXV3I6Li01B.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 700; font-display: swap; src: url(/assets/fonts/nunito-XRXV3I6Li01B.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 800; font-display: swap; src: url(/assets/fonts/nunito-XRXV3I6Li01B.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 900; font-display: swap; src: url(/assets/fonts/nunito-XRXV3I6Li01B.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+</style>
 <link rel="stylesheet" href="/styles.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://dreamypuzzles.com/#org","name":"DreamyPuzzles","url":"https://dreamypuzzles.com/","logo":"https://dreamypuzzles.com/apple-touch-icon.png","email":"office@dreamypuzzles.com"},{"@type":"WebSite","@id":"https://dreamypuzzles.com/#site","url":"https://dreamypuzzles.com/","name":"DreamyPuzzles","publisher":{"@id":"https://dreamypuzzles.com/#org"}}]}</script>
 <style>
@@ -433,7 +440,7 @@ function footer(){
   <div class="col-span-2"><a href="/" class="inline-flex items-center gap-2 text-paper">${logo()}</a><p class="text-sm text-paper/75 max-w-xs mt-3">Custom jigsaw puzzles made from your photos, memories and ideas.</p><p class="text-sm text-paper/75 mt-3">Questions? <a href="mailto:${CONTACT}" class="underline hover:text-gold">${CONTACT}</a></p></div>
   ${col('Create',[['Create a Puzzle','/create'],['Family & Kids','/create-family'],['My Puzzles','/my-puzzles']])}
   ${col('Help',[['Support','/support'],['Shipping','/shipping'],['Returns','/returns'],['30-Day Guarantee','/guarantee']])}
-  ${col('Legal',[['Terms & Conditions','/terms'],['Privacy Policy','/privacy'],['Cookie Policy','/cookies']])}
+  ${col('Legal',[['Terms & Conditions','/terms'],['Privacy Policy','/privacy'],['Cookie Policy','/cookies'],['Accessibility','/accessibility']]).replace('</ul></div>','<li><button type="button" data-act="cookiesettings" class="text-sm text-paper/75 hover:text-gold inline-block py-0.5">Cookie settings</button></li></ul></div>')}
   </div><div class="mt-12 pt-6 border-t border-paper/20 flex flex-col sm:flex-row justify-between gap-2 text-xs text-paper/70"><span>© ${new Date().getFullYear()} ${BRAND}. All rights reserved.</span><span>Custom photo jigsaw puzzles</span></div></div></footer>`;
 }
 const TRUST=[['eye','Free preview'],['truck','Free shipping'],['shield','30-day guarantee']];
@@ -523,17 +530,17 @@ function viewHome(){
     <a href="/create" id="chMake" data-pref="p252" class="btn-primary !w-auto px-8 mt-7 inline-flex">Make this puzzle</a></div></div>`)}
   <!-- HOW IT WORKS -->
   ${sec('how-it-works',INK,'py-20 sm:py-28 px-5 text-paper',`<div class="max-w-6xl mx-auto"><div class="text-center mb-14"><p class="text-gold text-xs sm:text-sm font-black uppercase tracking-widest mb-2">Simple process</p><h2 class="font-bold text-4xl sm:text-5xl lg:text-6xl">From photo to puzzle in 3 steps</h2></div>
-   <div id="how" class="grid lg:grid-cols-[.8fr_1.2fr] gap-10 items-center"><div class="space-y-4 order-2 lg:order-1">${steps.map((t,i)=>`<button data-step="${i}" class="stepbtn flex gap-4 items-start" style="--dur:${[5.6,11.8,5.6][i]}s"><span class="w-10 h-10 shrink-0 rounded-full bg-gold text-ink font-black text-lg flex items-center justify-center border-2 border-ink">${i+1}</span><span><span class="block font-display font-bold text-2xl">${t[0]}</span><span class="block font-semibold opacity-80">${t[1]}</span></span><span class="bar"></span></button>`).join('')}</div>
+   <div id="how" class="grid lg:grid-cols-[.8fr_1.2fr] gap-10 items-center"><div class="space-y-4 order-2 lg:order-1">${steps.map((t,i)=>`<button data-step="${i}" class="stepbtn flex gap-4 items-start" style="--dur:${[8.5,19,8.5][i]}s"><span class="w-10 h-10 shrink-0 rounded-full bg-gold text-ink font-black text-lg flex items-center justify-center border-2 border-ink">${i+1}</span><span><span class="block font-display font-bold text-2xl">${t[0]}</span><span class="block font-semibold opacity-80">${t[1]}</span></span><span class="bar"></span></button>`).join('')}</div>
    <div class="order-1 lg:order-2 w-full max-w-[640px] mx-auto"><div class="stage">
-     <div class="scene" data-sc="0"><div class="scene-label">1 · Style</div><div class="s1-track">${['fam','story','hero','explore','balloon'].map((id,i)=>`<div class="s1-card ${i===2?'pick':''}">${i===2?'<span class="s1-tag">Superhero Family</span>':''}<div class="aspect-[3/4]">${pimg(id)}</div></div>`).join('')}</div></div>
+     <div class="scene" data-sc="0"><div class="scene-label">1 · Style</div><div class="s1-track">${['story','hero','fam','explore','balloon'].map((id,i)=>`<div class="s1-card ${i===2?'pick':''}">${i===2?'<span class="s1-tag">Classic Family</span>':''}<div class="aspect-[3/4]">${pimg(id)}</div></div>`).join('')}</div></div>
      <div class="scene" data-sc="1" data-mode="0"><div class="scene-label">2 · Create</div>
        <div class="s2-tabs">${['Upload a photo','Use a template','Describe it'].map((t,i)=>`<span class="s2-tab" data-m="${i}">${t}</span>`).join('')}</div>
        <div class="m m0"><div class="s2-photo"><div class="relative aspect-square overflow-hidden">${pimg('fam')}<div class="s2-scan"></div></div></div></div>
        <div class="m m1"><div class="s2-photo"><div class="aspect-square overflow-hidden">${pimg('fam')}</div></div>
-         <div class="absolute left-[27cqw] top-[22cqw] w-[20cqw] space-y-[1.6cqw]">${[['Storybook',1],['Heirloom',0],['Watercolor',0]].map(c=>`<div class="tchip ${c[1]?'sel':''}">${c[0]}</div>`).join('')}</div></div>
+         <div class="absolute left-[27cqw] top-[22cqw] w-[20cqw] space-y-[1.6cqw]">${[['Sunset Picnic',1],['Golden Hour',0],['Superhero',0]].map(c=>`<div class="tchip ${c[1]?'sel':''}">${c[0]}</div>`).join('')}</div></div>
        <div class="m m2"><div class="absolute left-[5cqw] top-[22cqw] w-[42cqw] bg-white border-[.6cqw] border-ink p-[2cqw] shadow-[1cqw_1cqw_0_#1B1B3A]"><p class="font-black uppercase tracking-widest opacity-60" style="font-size:2cqw">Describe your puzzle</p><p id="typeTxt" class="font-bold leading-snug mt-[1cqw]" style="font-size:3cqw;min-height:9cqw"></p></div><div class="gen">Generate</div></div>
        <div class="absolute right-[6cqw] top-[19cqw] w-[38cqw]"><div class="asm aspect-[3/4] border-[.7cqw] border-ink" id="howAsm" style="transition:opacity .25s" data-img="story" data-cols="6" data-rows="8" data-seed="9"><div class="gloss"></div></div></div>
-       <p class="s2-note"><span class="n0">Your photo → a puzzle</span><span class="n1">Your photo + template → Storybook</span><span class="n2">Your words → something brand new</span></p></div>
+       <p class="s2-note"><span class="n0">Your photo → a puzzle</span><span class="n1">Your photo + a style → Sunset Picnic</span><span class="n2">Your words → something brand new</span></p></div>
      <div class="scene" data-sc="2"><div class="scene-label">3 · Favourites</div>
        <div class="absolute left-1/2 -translate-x-1/2 top-[12cqw] grid grid-cols-2 gap-[3cqw] w-[72cqw]">${['fam','story','explore','balloon'].map((id,i)=>`<div class="s3-item" style="--k:${i}"><div class="aspect-[4/3]"><img src="/assets/${id}-l.webp" alt="" width="1152" height="864" loading="lazy" decoding="async" class="block w-full h-full object-cover"></div><span class="s3-chk" style="--k:${i}">${ic('check','w-[3.4cqw] h-[3.4cqw]')}</span></div>`).join('')}</div>
        <div class="s3-btn">Order now</div></div>
@@ -568,7 +575,7 @@ function productCard(p,i){
 }
 
 function viewCreate(kind){
-  const fam=kind==='family', groups=[...(SEASONAL?['xmas']:[]),...(fam?['family','kids']:['family','kids','pets']),'drawings'], list=g=>STYLES.filter(s=>s.group===g);
+  const fam=kind==='family', groups=[...(SEASONAL?['xmas']:[]),...(fam?['family','kids']:['family','kids','pets']),'drawings'], list=g=>STYLES.filter(s=>s.group===g&&!(fam&&['dog','cat'].includes(s.motif)));
   const banner=(t,tag,st,bg)=>`<div class="relative overflow-hidden rounded-md my-4 h-[74px] sm:h-[128px] flex items-center px-4 sm:px-8" style="background:${bg}"><div class="relative z-10"><div class="font-accent font-bold text-2xl sm:text-4xl">${t}</div><div class="text-cream/55 text-xs sm:text-sm">${tag}</div></div><div class="absolute right-0 bottom-0 h-full aspect-square opacity-95">${motifArt({...st,xmas:false,hat:false,noImg:true,p:P('rgba(0,0,0,0)','rgba(0,0,0,0)',st.p.a,st.p.b,st.p.c)},{w:200,h:200})}</div></div>`;
   return `${nav(false)}<div class="pt-16">${promo()}</div><div class="max-w-5xl mx-auto px-4 pt-6 sm:pt-8 pb-20">
   <h1 class="text-2xl sm:text-3xl font-bold text-center">${fam?'Family &amp; kids puzzle styles':'Choose a style for your puzzle'}</h1>
@@ -900,19 +907,20 @@ function initAsm(){
 function initHow(){
   clearTimeout(howTimer);const st=document.getElementById('how');if(!st)return;
   const scenes=[...st.querySelectorAll('.scene')],steps=[...st.querySelectorAll('[data-step]')],board=document.getElementById('howAsm'),s2=scenes[1],typeEl=document.getElementById('typeTxt');
-  const DUR=[5600,11800,5600],IMG=['fam','story','explore'],PROMPT='A little explorer on a space adventure';
+  const REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const DUR=[8500,19000,8500],IMG=['fam','story','explore'],PROMPT='A little explorer on a space adventure';
   let n=-1,paused=false,visible=false,subT=[],typeT=0;
   const clearSub=()=>{subT.forEach(clearTimeout);subT=[];clearInterval(typeT)};
   const setMode=m=>{s2.dataset.mode=m;board.classList.remove('on');board.style.opacity='0';clearInterval(typeT);
-    if(m===2){typeEl.textContent='';let k=0;typeT=setInterval(()=>{typeEl.textContent=PROMPT.slice(0,++k);if(k>=PROMPT.length)clearInterval(typeT)},48)}
-    subT.push(setTimeout(()=>{if(n===1&&s2.dataset.mode==m){board.dataset.img=IMG[m];asmBuild(board);board.style.opacity='1';requestAnimationFrame(()=>asmPlay(board))}},m===2?2700:1500))};
-  const schedule=()=>{clearTimeout(howTimer);howTimer=setTimeout(()=>{if(!document.body.contains(st))return;if(visible&&!paused&&n>=0)go((n+1)%3);else schedule()},DUR[Math.max(n,0)])};
+    if(m===2){typeEl.textContent='';let k=0;typeT=setInterval(()=>{typeEl.textContent=PROMPT.slice(0,++k);if(k>=PROMPT.length)clearInterval(typeT)},80)}
+    subT.push(setTimeout(()=>{if(n===1&&s2.dataset.mode==m){board.dataset.img=IMG[m];asmBuild(board);board.style.opacity='1';requestAnimationFrame(()=>asmPlay(board))}},m===2?4200:2000))};
+  const schedule=()=>{clearTimeout(howTimer);howTimer=setTimeout(()=>{if(!document.body.contains(st))return;if(visible&&!paused&&!REDUCED&&n>=0)go((n+1)%3);else schedule()},DUR[Math.max(n,0)])};
   const go=i=>{n=i;clearSub();scenes.forEach((s,k)=>s.classList.toggle('on',k===i));steps.forEach((b,k)=>{b.classList.remove('active');if(k===i){void b.offsetWidth;b.classList.add('active')}});
     board.classList.remove('on');
-    if(i===1){setMode(0);subT.push(setTimeout(()=>n===1&&setMode(1),3900),setTimeout(()=>n===1&&setMode(2),7800))}
+    if(i===1){setMode(0);subT.push(setTimeout(()=>n===1&&setMode(1),6300),setTimeout(()=>n===1&&setMode(2),12600))}
     schedule()};
   steps.forEach((b,k)=>b.addEventListener('click',()=>go(k)));
-  st.addEventListener('mouseenter',()=>paused=true);st.addEventListener('mouseleave',()=>paused=false);
+  st.addEventListener('mouseenter',()=>paused=true);st.addEventListener('mouseleave',()=>paused=false);st.addEventListener('focusin',()=>paused=true);st.addEventListener('focusout',()=>paused=false);
   const vis=setInterval(()=>{if(!document.body.contains(st)){clearInterval(vis);return}const r=st.getBoundingClientRect();visible=r.top<innerHeight*.7&&r.bottom>innerHeight*.2;if(visible&&n<0)go(0)},300);
 }
 function initCountdown(){
@@ -968,6 +976,7 @@ document.addEventListener('click',e=>{
   else if(a==='couponrm'){store.set('pz_kx',1);setCoupon('');setOverlay(cartOverlay())}
   else if(a==='couponapply'||a==='couponform'){e.preventDefault();const v=(document.getElementById('couponIn')?.value||'').trim().toUpperCase(),k=COUPONS[v];if(k&&k.valid()){store.del('pz_kx');setCoupon(v);setOverlay(cartOverlay());toast(k.label+': '+k.pct+'% off applied')}else{const m=document.getElementById('couponMsg');if(m)m.textContent=k?'That code has expired.':'That code is not valid.'}}
   else if(a==='checkout'){doCheckout(t)}
+  else if(a==='cookiesettings'){PZC.open()}
   else if(a==='fakelogin'){e.preventDefault()}
   else if(t.dataset.qadd!==undefined){const pp=S.portraits.find(x=>x.id===t.dataset.qadd);if(pp){const c={opt:'p252',orient:'portrait',box:'black',edge:1,variant:0,...(pp.cfg||{})},o=opt(c.opt),same=S.cart.find(x=>x.pid===pp.id&&x.opt===c.opt&&x.orient===c.orient&&x.box===c.box&&x.edge===c.edge&&x.variant===c.variant);if(same)same.qty=Math.min(10,same.qty+1);else S.cart.push({pid:pp.id,opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost)});save();refreshChrome();S.cartOpen=true;setOverlay(cartOverlay());document.body.style.overflow='hidden'}}
   else if(t.dataset.pdel!==undefined){const id=t.dataset.pdel,inCart=S.cart.some(x=>x.pid===id);if(!confirm(inCart?'Delete this puzzle? It will also be removed from your cart.':'Delete this puzzle?'))return;S.portraits=S.portraits.filter(x=>x.id!==id);S.cart=S.cart.filter(x=>x.pid!==id);try{ORIG.del&&ORIG.del(id)}catch(e){}save();refreshChrome();route()}
@@ -1181,10 +1190,50 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('[data-stwrap]')){clearInterval(ST.pt);document.querySelectorAll('[data-modal]').forEach(m=>m.remove())}});
 
+/* ---------- Cookie consent: opt-in only ----------
+   Optional categories (analytics, marketing) are OFF until the visitor chooses. Nothing in them may load before that:
+   add any third-party tag through PZC.load('analytics'|'marketing', src or function), never as a plain <script>.
+   "Reject all" is as easy as "Accept all"; a Global Privacy Control signal counts as a rejection; the choice expires after 180 days. */
+const PZC=(()=>{
+  const KEY='pz_consent',DAYS=180,CATS=['analytics','marketing'],waiting=[];
+  const read=()=>{try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.v===1&&Date.now()-r.t<DAYS*864e5)return r}catch(e){}return null};
+  let st=read();
+  window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+  const gmode=c=>({analytics_storage:c.analytics?'granted':'denied',ad_storage:c.marketing?'granted':'denied',ad_user_data:c.marketing?'granted':'denied',ad_personalization:c.marketing?'granted':'denied'});
+  gtag('consent','default',{...gmode(st||{}),wait_for_update:500});
+  if(!st&&navigator.globalPrivacyControl){st={v:1,t:Date.now(),analytics:false,marketing:false,gpc:true};try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+  const has=c=>!!(st&&st[c]);
+  const flush=()=>{for(let i=waiting.length-1;i>=0;i--){const w=waiting[i];if(has(w.cat)){waiting.splice(i,1);try{w.run()}catch(e){console.error(e)}}}};
+  const save=c=>{const prev=st||{};st={v:1,t:Date.now(),analytics:!!c.analytics,marketing:!!c.marketing};try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+    gtag('consent','update',gmode(st));
+    const withdrew=CATS.some(k=>prev[k]&&!st[k]);
+    hide();flush();if(withdrew)location.reload()};
+  const load=(cat,what)=>{const run=typeof what==='function'?what:()=>{const sc=document.createElement('script');sc.src=what;sc.async=true;document.head.appendChild(sc)};waiting.push({cat,run});flush()};
+  let box=null;
+  const hide=()=>{if(box){box.remove();box=null}};
+  const row=(id,title,text,on,locked)=>`<div class="flex items-start justify-between gap-4 py-3 border-t border-ink/10"><div><label for="pzc_${id}" class="font-bold text-sm">${title}</label><p class="text-xs text-muted-brown mt-0.5">${text}</p></div><input id="pzc_${id}" type="checkbox" class="mt-1 w-5 h-5 shrink-0 accent-[#1B1B3A]" ${on?'checked':''} ${locked?'checked disabled':''}></div>`;
+  const show=(panel)=>{hide();box=document.createElement('div');box.id='pzConsent';box.setAttribute('role','dialog');box.setAttribute('aria-modal','false');box.setAttribute('aria-labelledby','pzcT');box.tabIndex=-1;
+    box.className='fixed z-[95] inset-x-0 bottom-0 p-3 sm:p-4 flex justify-center pointer-events-none';
+    const btn='h-11 px-5 rounded-md border-[2.5px] border-ink font-bold text-sm';
+    box.innerHTML=`<div class="pointer-events-auto w-full max-w-2xl bg-white border-[3px] border-ink rounded-lg shadow-2xl p-4 sm:p-5 max-h-[85vh] overflow-y-auto"><h2 id="pzcT" class="font-display font-bold text-lg">Your privacy choices</h2>
+    <p class="text-sm mt-1">We use essential storage to run the site. With your permission we would also like to use analytics and advertising tools. They stay off unless you turn them on. <a href="/cookies" class="underline">Cookie Policy</a></p>
+    ${panel?`<div class="mt-3">${row('n','Strictly necessary','Cart, security and your choice. Always on.',true,true)}${row('a','Analytics','Helps us see how the site is used so we can improve it.',has('analytics'))}${row('m','Advertising','Measures and improves our ads.',has('marketing'))}</div>
+    <div class="mt-3 flex flex-wrap gap-2"><button type="button" data-pzc="save" class="${btn} bg-gold">Save choices</button><button type="button" data-pzc="reject" class="${btn} bg-white">Reject all</button><button type="button" data-pzc="accept" class="${btn} bg-white">Accept all</button></div>`
+    :`<div class="mt-3 flex flex-wrap gap-2"><button type="button" data-pzc="reject" class="${btn} bg-white">Reject all</button><button type="button" data-pzc="accept" class="${btn} bg-white">Accept all</button><button type="button" data-pzc="custom" class="${btn} bg-white">Choose</button></div>`}</div>`;
+    box.addEventListener('click',e=>{const b=e.target.closest('[data-pzc]');if(!b)return;const a=b.dataset.pzc;
+      if(a==='accept')save({analytics:true,marketing:true});else if(a==='reject')save({});else if(a==='custom')show(true);
+      else if(a==='save')save({analytics:box.querySelector('#pzc_a').checked,marketing:box.querySelector('#pzc_m').checked})});
+    box.addEventListener('keydown',e=>{if(e.key==='Escape'&&st)hide()});
+    document.body.appendChild(box);if(panel||st)box.focus()};
+  const init=()=>{if(!st)show(false)};
+  return {has,load,open:()=>show(true),init,get state(){return st}};
+})();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>PZC.init());else PZC.init();
+
 /* ---------- Legal and policy pages ----------
    Original drafts written for DreamyPuzzles. {{...}} marks a business or legal fact that must be confirmed
    before launch; it renders as a highlighted "[to confirm: ...]" so nothing is silently invented. */
-const POLICY_UPDATED='December 7, 2026';
+const POLICY_UPDATED='December 8, 2026';
 const POLICIES={
  privacy:{title:'Privacy Policy',desc:'How DreamyPuzzles collects, uses and protects your photos, AI-generated images and order information.',sections:[
   ['Who we are',['DreamyPuzzles ("we", "us") runs dreamypuzzles.com, where you can design custom jigsaw puzzles from your photos or from AI-generated images. You can reach us at <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>.','DreamyPuzzles is a trade name of an independent sole proprietor based in Israel. For legal notices write to <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>.']],
@@ -1192,7 +1241,7 @@ const POLICIES={
   ['How we use it',['To show you previews, create and edit images, produce and deliver your order, process payments, answer support requests, prevent fraud and abuse, keep the site secure, and meet legal obligations. We do not currently run advertising or analytics tools on the site.']],
   ['AI processing',['When you use the AI Studio, the photo and text you submit are sent to our image-generation partner, Bria AI, to create, edit or enlarge an image. The result is stored temporarily on our hosting provider so you can view it and continue to customize your puzzle; these temporary results are currently deleted automatically after 7 days.','We do not use your photos or generated images to train AI models ourselves. Bria processes the images to return the result; please see Bria\'s own terms and privacy policy for how it handles data on its side.']],
   ['Photos of children and other people',['If you upload a photo of a person, you confirm that you have the right to use it and, where required, that person\'s consent (or that of their parent or guardian). We do not knowingly collect personal information directly from children, and the site is not intended for children under 18.']],
-  ['Who we share information with',['We share only what is needed to run the service with: Printify and its production and shipping partners (your puzzle image, name, address and contact details so the product can be printed and delivered); Bria AI (images and text for AI features); Cloudflare (hosting, bot protection and temporary storage); GitHub (hosting of the website files); Whop (payments).','We do not sell your personal information. We may disclose information if the law requires it or to protect our rights and users.']],
+  ['Who we share information with',['We share only what is needed to run the service with: Printify and its production and shipping partners (your puzzle image, name, address and contact details so the product can be printed and delivered); Bria AI (images and text for AI features); Cloudflare (hosting, bot protection and temporary storage); GitHub (hosting of the website files); Whop (payments); and analytics and advertising providers, only if you opt in through our cookie settings.','We do not sell your personal information. We may disclose information if the law requires it or to protect our rights and users.']],
   ['International transfers',['Our providers may process information in countries other than yours. We sell only to customers in the United States. Our providers may process data in the United States and other countries and apply their own contractual and security safeguards.']],
   ['How long we keep information',['AI Studio results: automatically deleted after 7 days. Your puzzles and cart are kept in your browser\'s local storage for up to 7 days so they survive closing the tab, and are not sent to us until you check out. You can clear them any time by clearing your browser data.','Order records and the print files for ordered puzzles are kept as needed to deliver the order, handle support, and meet accounting and legal duties. Order records are kept for up to 7 years for accounting and legal reasons. The print files we store are deleted automatically after 7 days; Printify keeps its own copy according to its own policy.']],
   ['Your rights',['Depending on where you live you may have the right to access, correct, delete, restrict or port your information, to object to certain uses, to withdraw consent, and to complain to your data protection authority. To make a request, email <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>. We may need to verify your identity first. We aim to answer within 30 days.']],
@@ -1243,10 +1292,16 @@ const POLICIES={
   ['Contact',['<a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>']]]},
  cookies:{title:'Cookie Policy',desc:'The cookies and browser storage DreamyPuzzles uses, and the third-party services that may set them.',sections:[
   ['What this policy covers',['This policy explains the cookies and similar browser storage used on dreamypuzzles.com.']],
-  ['What we use',['<b>Local storage.</b> Your puzzles and cart are kept in your browser\'s local storage for up to 7 days so they survive page changes and closing the tab. This storage is essential for the site to work.','We do not currently use advertising or analytics cookies. If we add them, we will update this page and ask for consent where the law requires it.']],
-  ['Third-party services',['<b>Cloudflare Turnstile</b> is used in the AI Studio to tell humans from bots. It may set cookies or read browser signals for that purpose.','<b>Google Fonts</b> loads our typefaces from Google\'s servers, which means your IP address is sent to Google when the page loads. ','When payments are enabled, our payment provider, Whop, may set its own cookies.']],
-  ['Managing cookies',['You can block or delete cookies and site storage in your browser settings. Blocking essential storage may stop parts of the site, such as the cart, from working.']],
+  ['What we use',['<b>Strictly necessary (always on).</b> Your puzzles, cart and coupon are kept in your browser\'s local storage for up to 7 days so they survive page changes and closing the tab. We also store your cookie choice here (for up to 6 months). Cloudflare Turnstile, which tells humans from bots in the AI Studio, may set cookies or read browser signals for security. Our payment provider, Whop, may set its own cookies on its checkout page. These are needed for the site to work and cannot be switched off here.','<b>Analytics (off by default).</b> Tools that measure how the site is used, so we can improve it. They load only if you turn them on.','<b>Advertising (off by default).</b> Tools that measure and improve our ads, for example Google Ads. They load only if you turn them on.']],
+  ['Your choice',['Nothing in the analytics or advertising categories loads before you choose. You can accept all, reject all, or pick categories, and “Reject all” is as easy as “Accept all”. You can change or withdraw your choice at any time with “Cookie settings” in the footer; withdrawing reloads the page so those tools stop. We treat a Global Privacy Control signal from your browser as a rejection. If you do not choose, we keep both categories off. We ask again after 6 months, or if we add new tools.','<button type="button" data-act="cookiesettings" class="font-semibold underline">Open cookie settings</button>']],
+  ['Fonts and third-party services',['Our fonts are served from our own site, so no data is sent to Google for fonts.','Analytics and advertising providers are only used after you opt in, and we will list each one on this page before it is switched on.']],
+  ['Managing cookies',['You can also block or delete cookies and site storage in your browser settings. Blocking essential storage may stop parts of the site, such as the cart, from working.']],
   ['Contact',['<a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>']]]},
+ accessibility:{title:'Accessibility Statement',desc:'How DreamyPuzzles works to make its website usable for everyone, and how to tell us about a problem.',sections:[
+  ['Our commitment',['We want everyone to be able to browse, create and order on dreamypuzzles.com, including people who use screen readers, keyboards or voice control. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.1, level AA.']],
+  ['What we do',['We use semantic page structure, text alternatives for images that carry meaning, labels on form fields and buttons, visible keyboard focus, and colors chosen for contrast. Animations respect the “reduce motion” setting where we have implemented it, and prices read correctly in screen readers.','We test new pages and features on phones and computers before publishing them.']],
+  ['Known limitations',['We have not yet had a formal third-party accessibility audit. Some interactive features, such as the AI Studio, the puzzle preview and the animated sections on the home page, may be harder to use with assistive technology. Payment is completed on our payment provider\'s checkout page, which has its own accessibility features. Images generated by AI may not have detailed descriptions.']],
+  ['Tell us about a problem',['If something on the site is hard to use, or you need information or help in another way, email <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a> with the page address and a short description. We aim to reply within 5 business days and to fix problems as soon as we reasonably can. We can also help you place an order by email.']]]},
 };
 const tbc=h=>h.replace(/\{\{([^}]+)\}\}/g,'<mark class="bg-yellow-200 text-ink px-1 rounded-sm text-[0.92em]">[to confirm: $1]</mark>');
 function viewPolicy(slug){
@@ -1272,7 +1327,7 @@ function viewThanks(){
 const viewNotFound=()=>`${nav(false)}<div class="pt-16"></div><main id="main" class="max-w-xl mx-auto px-5 py-24 text-center"><h1 class="font-display font-bold text-4xl mb-3">Page not found</h1><p class="text-muted-brown mb-8">The page you are looking for does not exist or has moved.</p><a href="/" class="btn-primary !w-auto px-8 inline-flex">Back to the homepage</a></main>${footer()}`;
 
 /* ---------- Per-route titles, descriptions and indexing ---------- */
-const ROUTE_META={"/":{"t":"DreamyPuzzles | Custom Photo Jigsaw Puzzles","d":"Turn any photo, memory or idea into a custom jigsaw puzzle. Preview your design free, then order only the puzzles you love."},"/create":{"t":"Create a Custom Jigsaw Puzzle | DreamyPuzzles","d":"Choose a style and turn your photo into a custom jigsaw puzzle, or create your own style with the Studio. Preview free."},"/create-family":{"t":"Create a Custom Family Puzzle | DreamyPuzzles","d":"Make a custom jigsaw puzzle from your family and kids' photos. Pick a style, preview it free, and order when you love it."},"/support":{"t":"Support | DreamyPuzzles","d":"Quick answers about custom puzzles, shipping and returns, or email office@dreamypuzzles.com."},"/privacy":{"t":"Privacy Policy | DreamyPuzzles","d":"How DreamyPuzzles collects, uses and protects your photos, AI-generated images and order information."},"/terms":{"t":"Terms & Conditions | DreamyPuzzles","d":"The terms that apply when you use DreamyPuzzles to design and order custom jigsaw puzzles."},"/shipping":{"t":"Shipping Policy | DreamyPuzzles","d":"How DreamyPuzzles puzzles are produced and shipped, and what to expect about delivery."},"/returns":{"t":"Returns & Refunds | DreamyPuzzles","d":"What happens if your personalized DreamyPuzzles puzzle arrives damaged, defective or incorrect."},"/guarantee":{"t":"30-Day Guarantee | DreamyPuzzles","d":"What the DreamyPuzzles 30-Day Guarantee covers for custom jigsaw puzzles."},"/cookies":{"t":"Cookie Policy | DreamyPuzzles","d":"The cookies and browser storage DreamyPuzzles uses, and the third-party services that may set them."}};
+const ROUTE_META={"/":{"t":"DreamyPuzzles | Custom Photo Jigsaw Puzzles","d":"Turn any photo, memory or idea into a custom jigsaw puzzle. Preview your design free, then order only the puzzles you love."},"/create":{"t":"Create a Custom Jigsaw Puzzle | DreamyPuzzles","d":"Choose a style and turn your photo into a custom jigsaw puzzle, or create your own style with the Studio. Preview free."},"/create-family":{"t":"Create a Custom Family Puzzle | DreamyPuzzles","d":"Make a custom jigsaw puzzle from your family and kids' photos. Pick a style, preview it free, and order when you love it."},"/support":{"t":"Support | DreamyPuzzles","d":"Quick answers about custom puzzles, shipping and returns, or email office@dreamypuzzles.com."},"/privacy":{"t":"Privacy Policy | DreamyPuzzles","d":"How DreamyPuzzles collects, uses and protects your photos, AI-generated images and order information."},"/terms":{"t":"Terms & Conditions | DreamyPuzzles","d":"The terms that apply when you use DreamyPuzzles to design and order custom jigsaw puzzles."},"/shipping":{"t":"Shipping Policy | DreamyPuzzles","d":"How DreamyPuzzles puzzles are produced and shipped, and what to expect about delivery."},"/returns":{"t":"Returns & Refunds | DreamyPuzzles","d":"What happens if your personalized DreamyPuzzles puzzle arrives damaged, defective or incorrect."},"/guarantee":{"t":"30-Day Guarantee | DreamyPuzzles","d":"What the DreamyPuzzles 30-Day Guarantee covers for custom jigsaw puzzles."},"/accessibility":{"t":"Accessibility Statement | DreamyPuzzles","d":"How DreamyPuzzles works to make its website accessible, and how to report a problem."},"/cookies":{"t":"Cookie Policy | DreamyPuzzles","d":"The cookies and browser storage DreamyPuzzles uses, and the third-party services that may set them."}};
 const PRIVATE_ROUTE=r=>r==='/my-puzzles'||r.startsWith('/editor')||!(r==='/'||ROUTE_META[r]||(r.startsWith('/style/')&&STYLES.some(x=>x.id===r.split('/')[2])));
 const ROBOTS_BASE=document.querySelector('meta[name=robots]')?.content||'index,follow';
 function setMeta(sel,attr,val){const el=document.querySelector(sel);if(el)el.setAttribute(attr,val)}

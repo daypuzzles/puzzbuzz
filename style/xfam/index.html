@@ -220,17 +220,17 @@ const retail = c => Math.round(c * MARKUP) - 0.01;
 const money = n => '$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
 
 const PRODUCTS = [
-  { id:'tin',     name:'Jigsaw Puzzle with Tin',        from:20.91, premium:13.64, sizes:6, providers:2, box:'tin',
+  { id:'tin',     name:'Jigsaw Puzzle with Tin',        from:20.91, premium:13.64, sizes:1, providers:2, box:'tin',
     tag:'Gift-ready keepsake', blurb:'Arrives in a collectible metal tin. The most giftable puzzle we make.',
     bullets:['Collectible metal tin storage','Your photo printed edge-to-edge','Perfect for stockings and desk displays'] },
-  { id:'kids',    name:"Kids' Chunky Puzzle, 30-Piece",        from:12.53, premium:9.82,  sizes:2, providers:2, box:'kraft',
+  { id:'kids',    name:"Kids' Chunky Puzzle, 30-Piece",        from:12.53, premium:9.82,  sizes:1, providers:2, box:'kraft',
     tag:'Little hands', blurb:'Big, chunky pieces sized for small fingers.',
     bullets:['30 large, easy-grip pieces','Great for ages 3+','Turn their drawings or photos into play'] },
-  { id:'classic', name:'Puzzle (120, 252, 500-Piece)',  from:13.93, premium:10.91, sizes:3, providers:2, box:'black',
-    tag:'Family favorite', blurb:'The classic family-night puzzle in three sizes.',
-    bullets:['Three piece counts to choose from','Sturdy black presentation box','Great for family game night'] },
-  { id:'premium', name:'Puzzle (110, 252, 520, 1014-Piece)', from:8.36, premium:6.26, sizes:8, providers:2, box:'black', best:true,
-    tag:'Bestseller', blurb:'Our widest range, from a quick afternoon to a serious challenge.',
+  { id:'classic', name:'Classic Puzzle (120 or 500 pieces)',  from:13.93, premium:10.91, sizes:2, providers:2, box:'black',
+    tag:'Family favorite', blurb:'The classic family-night puzzle: landscape, in a sturdy black box. Choose 120 or 500 pieces.',
+    bullets:['Two piece counts: 120 or 500','Sturdy black presentation box','Great for family game night'] },
+  { id:'premium', name:'Premium Puzzle (110 to 1014 pieces)', from:8.36, premium:6.26, sizes:4, providers:2, box:'black', best:true,
+    tag:'Bestseller', blurb:'Our widest range, portrait or landscape, from a quick afternoon to a serious challenge. Smooth-cut pieces and the best value per puzzle.',
     bullets:['Four piece counts, portrait or landscape','Premium smooth-cut pieces','Best value per puzzle'] },
 ];
 // Piece-count options used by the configurator ( cost = Printify base cost, est = estimated )
@@ -315,7 +315,7 @@ const HAT = `<path d="M96 108q54-86 108-6q-54-22-108 6z" fill="#dc2626"/><circle
 function snowSvg(n=26,seed=3){let s='';for(let i=0;i<n;i++){const x=(i*97+seed*31)%100,y=(i*53+seed*17)%100,r=.6+((i*7)%5)/4;s+=`<circle cx="${x}%" cy="${y}%" r="${r}" fill="#fff" opacity=".8"/>`}return s}
 
 // 14 of 20 styles (70%) use AI-generated photographs (Bria Fibo 2) stored in assets/<id>-p.jpg (portrait) and -l.jpg (landscape)
-const REAL=new Set(['royal','whisk','cozy','bathtub','fam','hero','story','explore','balloon','dino','santapaws','xfam','reindeer','tree']);
+const REAL=new Set(['royal','whisk','cozy','bathtub','fam','hero','story','explore','balloon','dino','santapaws','xfam','reindeer','tree','pirate','golden']);
 function realArt(style,w,h,variant){
   const src=`/assets/${style.id}-${w>h?"l":"p"}.webp`, cx=w/2, cy=h/2;
   const tf=variant%3===1?`translate(${w} 0) scale(-1 1)`:variant%3===2?`translate(${cx} ${cy}) scale(1.28) translate(${-cx} ${-cy})`:'';
@@ -375,10 +375,15 @@ const $=s=>document.querySelector(s);
 const COUPONS={CHRISTMAS20:{pct:20,label:'Christmas Sale',valid:()=>SEASONAL}};
 S.coupon=store.get('pz_k')||'';
 const setCoupon=c=>{S.coupon=c||'';try{c?store.set('pz_k',c):store.del('pz_k')}catch(e){}};
+/* The seasonal sale applies by itself; it only stays off if the visitor removes it. */
+if(new Date()<new Date('2026-12-26T00:00:00')&&!S.coupon&&!store.get('pz_kx')){setCoupon('CHRISTMAS20')}
 const couponOK=()=>{const k=COUPONS[S.coupon];return k&&k.valid()?k:null};
 const cartMath=()=>{const sub=S.cart.reduce((a,x)=>a+x.qty*x.price,0),k=couponOK(),disc=k?Math.round(sub*k.pct)/100:0;return{sub,disc,total:Math.round((sub-disc)*100)/100,k}};
-const applyXmas=quiet=>{if(!SEASONAL||couponOK())return;setCoupon('CHRISTMAS20');if(!quiet)toast('Christmas Sale: 20% off is applied to your cart')};
+const applyXmas=quiet=>{if(!SEASONAL||couponOK())return;store.del('pz_kx');setCoupon('CHRISTMAS20');if(!quiet)toast('Christmas Sale: 20% off is applied to your cart')};
 const opt=id=>OPTIONS.find(o=>o.id===id);
+PRODUCTS.forEach(p=>{p.sizes=OPTIONS.filter(o=>o.prod===p.id).length});
+const sale=v=>{const k=couponOK();return k?Math.round(v*(100-k.pct))/100:v};
+const saleHTML=v=>couponOK()?`<s class="text-muted-brown font-normal">${money(v)}</s> ${money(sale(v))}`:money(v);
 const icon={
  truck:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z"/>',
  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -398,7 +403,7 @@ const stars=`<div class="flex gap-0.5 text-gold mb-4">${ic('star','w-5 h-5').rep
 const snowfall=()=>'';
 const _snowOld=()=>[...Array(20)].map((_,i)=>`<span class="snowflake" style="left:${(i*53)%100}%;animation-delay:${(i%7)*.45}s">❄</span>`).join('');
 const SEASONAL=new Date()<new Date('2026-12-26T00:00:00');
-const promo=(extra='')=>!SEASONAL?'':`<a href="/create" data-promo="christmas" class="block w-full bg-[#9E1F24] text-white ${extra}"><div class="flex items-center justify-center gap-2 py-2 px-3 text-xs sm:text-sm text-center"><span class="uppercase tracking-[0.12em] font-semibold">Christmas Sale</span><span class="text-white/40" aria-hidden="true">|</span><span><span class="font-bold">20% off</span> custom puzzles</span></div></a>`;
+const promo=(extra='')=>!SEASONAL?'':`<a href="/create" data-promo="christmas" class="block w-full bg-[#9E1F24] text-white ${extra}"><div class="flex items-center justify-center gap-2 py-2 px-3 text-xs sm:text-sm text-center"><span class="uppercase tracking-[0.12em] font-semibold">Christmas Sale</span><span class="text-white/40" aria-hidden="true">|</span><span><span class="font-bold">20% off</span> custom puzzles, applied automatically</span></div></a>`;
 
 function nav(home){
   const links=[['Styles','#styles'],['Pricing','#products'],['How it Works','#how-it-works'],...(SHOW_REVIEWS?[['Reviews','#reviews']]:[]),['FAQ','#faq']];
@@ -454,7 +459,7 @@ function styleCard(st,i=0){
     <button data-next aria-label="Next" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/70 hover:bg-white backdrop-blur-md shadow-md flex items-center justify-center z-10">${ic('right','w-4 h-4')}</button>
     <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">${[0,1,2].map(v=>`<span data-dot class="w-1.5 h-1.5 rounded-full ${v?'bg-white/50':'bg-white'}"></span>`).join('')}</div></div>
     <div class="absolute bottom-3 left-3 z-10">${thumb}</div></div></a>
-   <div class="pt-3 sm:pt-4 px-1 flex items-center justify-between gap-3"><h3 class="font-semibold text-base sm:text-lg text-cream truncate">${st.name}</h3><a href="/style/${st.id}" class="h-9 px-5 rounded-full bg-gold text-cream font-semibold text-sm hover:bg-gold-light flex items-center">Create</a></div></div>`;
+   <div class="pt-3 sm:pt-4 px-1 flex items-center justify-between gap-3"><h3 class="font-semibold text-base sm:text-lg text-cream leading-tight">${st.name}</h3><a href="/style/${st.id}" class="h-9 px-5 rounded-full bg-gold text-cream font-semibold text-sm hover:bg-gold-light flex items-center">Create</a></div></div>`;
 }
 const carousel=(list)=>`<div class="flex overflow-x-auto snap-x snap-mandatory gap-4 sm:gap-5 pt-4 pb-8 no-scrollbar px-1 lg:justify-start">${list.map(styleCard).join('')}</div>`;
 
@@ -479,9 +484,9 @@ function viewHome(){
   const filters=[['all','All'],...(SEASONAL?[['xmas','Christmas']]:[]),['family','Family'],['kids','Kids'],['pets','Pets'],['drawings','Kids’ drawings']];
   const boxCards=[...STYLES.filter(x=>SEASONAL&&x.group==='xmas'),...STYLES.filter(x=>!(SEASONAL&&x.group==='xmas'))].map((st,i)=>`<a href="/style/${st.id}" data-g="${st.group}" class="tilt group block"><div class="card3 p-2.5">${puzzleHTML(styleArt(st,{variant:0}),{pc:[110,252,520,1014][i%4],box:['black','white','kraft','tin'][i%4],edge:1,cap:9,emb:i%2===0,cls:'w-full'})}</div><div class="flex items-center justify-between gap-2 mt-3 px-1"><h3 class="font-display font-semibold text-lg truncate">${st.name}</h3><span class="chip !py-0.5 !text-[11px] shrink-0">${money(retail(8.38))}+</span></div></a>`).join('');
   const prodCols=['#FFB703','#FF9F8F','#7EDBD1','#CDBEFF'];
-  const prods=PRODUCTS.map((p,i)=>{const st=STYLES.find(x=>x.id===['santapaws','fam','balloon','royal'][i]);return `<div class="card3 flex flex-col" style="background:#fff"><div class="relative p-6 border-b-[3px] border-ink" style="background:${prodCols[i]}"><div class="mx-auto w-[62%]">${puzzleHTML(styleArt(st,{orient:'landscape'}),{orient:'landscape',pc:[252,110,500,1014][i],box:p.box,edge:1,cap:10,emb:true,cls:'w-full'})}</div>${p.best?'<span class="chip absolute top-3 left-3 !bg-coral !text-white">Bestseller</span>':''}<span class="chip absolute top-3 right-3">${p.sizes} sizes</span></div><div class="p-5 flex-1 flex flex-col"><p class="text-xs font-black uppercase tracking-widest text-muted-brown">${p.tag}</p><h3 class="font-display font-bold text-xl leading-tight mt-1 mb-2">${p.name}</h3><p class="text-sm opacity-80 mb-3">${p.blurb}</p><ul class="space-y-1.5 text-sm mb-5 flex-1">${p.bullets.map(b=>`<li class="flex gap-2"><span class="text-success shrink-0">${ic('check','w-4 h-4 mt-0.5')}</span>${b}</li>`).join('')}</ul><div class="flex items-center justify-between"><span class="font-display font-bold text-2xl">${money(retail(p.from))}<span class="text-xs font-semibold opacity-60"> from</span></span><a href="/create" class="btn-primary !w-auto !h-11 px-5">Create</a></div></div></div>`}).join('');
+  const prods=PRODUCTS.map((p,i)=>{const st=STYLES.find(x=>x.id===['santapaws','fam','balloon','royal'][i]);return `<div class="card3 flex flex-col" style="background:#fff"><div class="relative p-6 border-b-[3px] border-ink" style="background:${prodCols[i]}"><div class="mx-auto w-[62%]">${puzzleHTML(styleArt(st,{orient:'landscape'}),{orient:'landscape',pc:[252,110,500,1014][i],box:p.box,edge:1,cap:10,emb:true,cls:'w-full'})}</div>${p.best?'<span class="chip absolute top-3 left-3 !bg-coral !text-white">Bestseller</span>':''}<span class="chip absolute top-3 right-3">${p.sizes===1?'1 size':p.sizes+' sizes'}</span></div><div class="p-5 flex-1 flex flex-col"><p class="text-xs font-black uppercase tracking-widest text-muted-brown">${p.tag}</p><h3 class="font-display font-bold text-xl leading-tight mt-1 mb-2">${p.name}</h3><p class="text-sm opacity-80 mb-3">${p.blurb}</p><ul class="space-y-1.5 text-sm mb-5 flex-1">${p.bullets.map(b=>`<li class="flex gap-2"><span class="text-success shrink-0">${ic('check','w-4 h-4 mt-0.5')}</span>${b}</li>`).join('')}</ul><div class="flex items-center justify-between"><span class="font-display font-bold text-2xl"><span class="text-xs font-semibold opacity-60 mr-1">From</span>${money(retail(p.from))}</span><a href="/create" data-pref="${({tin:'t252',kids:'k30',classic:'c120',premium:'p252'})[p.id]}" class="btn-primary !w-auto !h-11 px-5">Create</a></div></div></div>`}).join('');
   const notes=REVIEWS.filter(r=>r.verified||DEV);
-  const faqs=[['Is the preview really free?','Yes. Upload a photo and see your puzzle designs for free. You only pay if you order.'],['Which puzzles can I order?','A tin puzzle, a 30-piece kids’ puzzle, a classic 120/252/500-piece puzzle and our premium 110 to 1014-piece range.'],['How do I choose which puzzle gets printed?','Open any preview, pick size, box and border, and add it to your cart. Nothing is printed until you check out.'],['Are all sizes available for every style?','Yes – every style can be made in each piece count and in portrait or landscape.'],['How long does shipping take?','Every puzzle is printed just for you, and most orders ship in about 10 days. Delivery within the United States takes a few more days after that, and can be longer during holidays. Shipping is free. See our <a href="/shipping" class="underline font-bold">Shipping Policy</a> for details. These are estimates, not a guaranteed delivery date.'],['What if I don’t love it?','Read our <a href="/guarantee" class="underline font-bold">30-day Guarantee</a> to see what is covered, including damaged or defective puzzles. Questions? Email '+CONTACT+'.']];
+  const faqs=[['Is the preview really free?','Yes. Upload a photo and see your puzzle designs for free. You only pay if you order.'],['Which puzzles can I order?','A 252-piece puzzle in a collectible tin, a 30-piece kids’ puzzle, a classic 120 or 500-piece puzzle and our premium 110 to 1014-piece range.'],['How do I choose which puzzle gets printed?','Open any preview, pick a size, and add it to your cart. Nothing is printed until you check out.'],['Are all sizes available for every style?','Yes – every style can be made in each piece count and in portrait or landscape.'],['How long does shipping take?','Every puzzle is printed just for you, and most orders ship in about 10 days. Delivery within the United States takes a few more days after that, and can be longer during holidays. Shipping is free. See our <a href="/shipping" class="underline font-bold">Shipping Policy</a> for details. These are estimates, not a guaranteed delivery date.'],['What if I don’t love it?','Read our <a href="/guarantee" class="underline font-bold">30-day Guarantee</a> to see what is covered, including damaged or defective puzzles. Questions? Email '+CONTACT+'.']];
   const steps=[['Pick a style','Choose a look you love, or start from your own idea.'],['Create your design','Upload a photo, restyle it with a template, or describe something brand new.'],['Choose your favourites','Preview for free. Pay only for the puzzles you print.']];
   return `${nav(true)}
   <!-- HERO -->
@@ -515,7 +520,7 @@ function viewHome(){
     <div><p class="text-xs sm:text-sm font-black uppercase tracking-widest opacity-60 mb-2">Pick your challenge</p><h2 class="font-bold text-4xl sm:text-5xl leading-tight mb-3">How long do you want to puzzle?</h2><p class="text-lg font-semibold opacity-75 mb-7">Slide from a 5-minute giggle to a six-hour masterpiece. Same photo, your pace.</p>
     <div class="grid grid-cols-5 gap-3 mb-7">${CH.map(c=>`<button data-ch="${c[0]}" class="chbtn ${c[0]===252?'sel':''}">${c[0]}</button>`).join('')}</div>
     <div id="chMeta" class="card3 p-5">${ch.meta}</div>
-    <a href="/create" class="btn-primary !w-auto px-8 mt-7 inline-flex">Make this puzzle</a></div></div>`)}
+    <a href="/create" id="chMake" data-pref="p252" class="btn-primary !w-auto px-8 mt-7 inline-flex">Make this puzzle</a></div></div>`)}
   <!-- HOW IT WORKS -->
   ${sec('how-it-works',INK,'py-20 sm:py-28 px-5 text-paper',`<div class="max-w-6xl mx-auto"><div class="text-center mb-14"><p class="text-gold text-xs sm:text-sm font-black uppercase tracking-widest mb-2">Simple process</p><h2 class="font-bold text-4xl sm:text-5xl lg:text-6xl">From photo to puzzle in 3 steps</h2></div>
    <div id="how" class="grid lg:grid-cols-[.8fr_1.2fr] gap-10 items-center"><div class="space-y-4 order-2 lg:order-1">${steps.map((t,i)=>`<button data-step="${i}" class="stepbtn flex gap-4 items-start" style="--dur:${[5.6,11.8,5.6][i]}s"><span class="w-10 h-10 shrink-0 rounded-full bg-gold text-ink font-black text-lg flex items-center justify-center border-2 border-ink">${i+1}</span><span><span class="block font-display font-bold text-2xl">${t[0]}</span><span class="block font-semibold opacity-80">${t[1]}</span></span><span class="bar"></span></button>`).join('')}</div>
@@ -534,7 +539,7 @@ function viewHome(){
        <div class="s3-btn">Order now</div></div>
    </div></div></div></div>`)}
   <!-- COLLECTIONS -->
-  ${sec('styles',PAPER,'py-20 sm:py-28 px-5',`<div class="max-w-6xl mx-auto"><div class="text-center mb-10"><p class="text-xs sm:text-sm font-black uppercase tracking-widest opacity-60 mb-2">The puzzle shelf</p><h2 class="font-bold text-4xl sm:text-5xl lg:text-6xl mb-3">Pick a box, make it yours</h2><p class="text-lg font-semibold opacity-75 max-w-xl mx-auto">Twenty styles for every photo and occasion – hover a box to peek inside.</p></div>
+  ${sec('styles',PAPER,'py-20 sm:py-28 px-5',`<div class="max-w-6xl mx-auto"><div class="text-center mb-10"><p class="text-xs sm:text-sm font-black uppercase tracking-widest opacity-60 mb-2">The puzzle shelf</p><h2 class="font-bold text-4xl sm:text-5xl lg:text-6xl mb-3">Pick a box, make it yours</h2><p class="text-lg font-semibold opacity-75 max-w-xl mx-auto">${STYLES.length} styles for every photo and occasion. Tap a box to see it up close.</p></div>
    <div class="flex flex-wrap justify-center gap-3 mb-10">${filters.map((f,i)=>`<button data-filter="${f[0]}" class="fchip ${i?'':'sel'}">${f[1]}</button>`).join('')}</div>
    <div id="shelf" class="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8">${boxCards}</div></div>`)}
   <!-- PRODUCTS -->
@@ -549,7 +554,7 @@ function viewHome(){
   ${sec('','#FFB703','py-20 sm:py-28 px-5',`<div class="max-w-5xl mx-auto grid md:grid-cols-[1fr_.7fr] gap-10 items-center"><div class="text-center md:text-left"><h2 class="font-bold text-4xl sm:text-6xl leading-[1] mb-4">Ready to make yours?</h2><p class="text-lg font-bold mb-8 opacity-80">Preview free. Pay only for the puzzles you love.</p>${pzBtn('Create My Puzzles Free','/create','one','w-full sm:w-auto')}<p class="mt-4 text-sm font-bold opacity-80">No sign-up required · Free shipping · 30-day guarantee</p></div>
    <div class="relative mx-auto w-[min(62vw,270px)] rotate-3"><div id="ctaAsm" class="asm border-[3px] border-ink aspect-[3/4] shadow-[8px_8px_0_#1B1B3A]" data-img="fam" data-cols="6" data-rows="8" data-miss="2" data-seed="5"><div class="gloss"></div></div></div></div>`)}
   ${footer()}
-  <div class="lg:hidden fixed bottom-0 inset-x-0 z-40 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] pointer-events-none">${pzBtn('Create Your Puzzle','/create','one','pointer-events-auto w-full !h-12 !text-base')}</div>`;
+  <div id="stickyCta" class="lg:hidden fixed bottom-0 inset-x-0 z-40 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] pointer-events-none transition-transform duration-300 translate-y-full">${pzBtn('Create Your Puzzle','/create','one','pointer-events-auto w-full !h-12 !text-base')}</div>`;
 }
 function productCard(p,i){
   const sample=STYLES[[14,6,12,0][i]];
@@ -558,8 +563,8 @@ function productCard(p,i){
   <div><div class="relative aspect-square sm:aspect-[4/3] rounded-2xl overflow-hidden bg-[#FAF8F4] mb-6 border border-border/40" data-carousel data-auto>${slides}<div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">${[0,1,2].map(v=>`<span data-dot data-pill class="h-2 rounded-full bg-white transition-all duration-300 ${v?'w-2 bg-white/60':'w-6'}"></span>`).join('')}</div></div>
   <p class="text-xs uppercase font-bold tracking-wider text-muted-brown">${p.tag}${p.best?' · Bestseller':''}</p><h3 class="font-display font-bold text-2xl sm:text-3xl mt-1 mb-2">${p.name}</h3>
   <p class="font-display font-semibold text-lg text-[#FFB703] mb-3">From ${money(retail(p.from))}</p><p class="text-[#59524A] mb-4">${p.blurb}</p>
-  <ul class="space-y-2.5 mb-8 text-sm text-[#3E3832]">${p.bullets.map(b=>`<li class="flex items-start gap-2.5"><span class="text-success mt-0.5">${ic('check','w-4 h-4')}</span>${b}</li>`).join('')}<li class="text-xs text-muted-brown pl-6.5 ml-6">${p.sizes} sizes available</li></ul></div>
-  <a href="/create" class="btn-primary !h-12 !text-base !font-bold">Create My ${p.id==='kids'?'Kids’ ':''}Puzzle</a></div>`;
+  <ul class="space-y-2.5 mb-8 text-sm text-[#3E3832]">${p.bullets.map(b=>`<li class="flex items-start gap-2.5"><span class="text-success mt-0.5">${ic('check','w-4 h-4')}</span>${b}</li>`).join('')}<li class="text-xs text-muted-brown pl-6.5 ml-6">${p.sizes===1?'1 size':p.sizes+' piece counts'} available</li></ul></div>
+  <a href="/create" data-pref="${({tin:'t252',kids:'k30',classic:'c120',premium:'p252'})[p.id]}" class="btn-primary !h-12 !text-base !font-bold">Create My ${p.id==='kids'?'Kids’ ':''}Puzzle</a></div>`;
 }
 
 function viewCreate(kind){
@@ -589,10 +594,10 @@ function viewStyle(id){
   const st=STYLES.find(s=>s.id===id)||STYLES[0];
   return `${nav(false)}<div class="pt-16">${promo()}</div><div class="px-4 py-6 flex justify-center pb-28"><div class="w-full max-w-md lg:max-w-4xl lg:grid lg:grid-cols-2 lg:gap-10 lg:items-center">
   <div class="relative -mx-4 w-[calc(100%+2rem)] lg:mx-0 lg:w-full"><div class="aspect-[3/2] md:aspect-[3/4] overflow-hidden md:rounded-xl">${motifArt(st,{w:300,h:400})}</div><div class="absolute bottom-3 left-3 w-16 h-16 rounded-xl border-[3px] border-white shadow-lg overflow-hidden">${motifArt({...st,xmas:false,hat:false,p:P('#f3ecdf','#e6dcc8',st.p.a,st.p.b,st.p.c)},{w:64,h:64})}</div></div>
-  <div class="mt-6 lg:mt-0"><h1 class="font-display text-xl sm:text-2xl font-bold">${st.name} Jigsaw Puzzle</h1><p class="text-sm text-gray-500 mt-1 mb-5">${st.group==='drawings'?'Take a photo of your child’s drawing, upload it, and we turn it into a puzzle. Preview free.':'Turn your own photo into a personalized puzzle. Preview free.'}</p>
+  <div class="mt-6 lg:mt-0"><h1 class="font-display text-xl sm:text-2xl font-bold">${st.name} Jigsaw Puzzle</h1><p class="text-sm text-gray-500 mt-1 mb-5">${st.group==='drawings'?'Take a photo of your child’s drawing, upload it, and we turn it into a puzzle. Preview free.':'Turn your own photo into a personalized puzzle. Preview free.'}</p><p class="text-sm font-semibold -mt-3 mb-1">From ${saleHTML(retail(Math.min(...OPTIONS.map(o=>o.cost))))} · free shipping</p><p class="text-xs text-muted-brown mb-5">Sizes: ${[...new Set(OPTIONS.map(o=>o.pc))].sort((x,y)=>x-y).join(', ')} pieces. Choose your size after you see your preview.</p>
   <button data-act="upload" data-style="${st.id}" class="relative w-full h-28 rounded-xl bg-gold/20 border-2 border-dashed border-gold flex flex-col items-center justify-center gap-1 hover:bg-gold/30 hover:border-gold/70 transition">${ic('up','w-6 h-6')}<span class="text-base font-semibold">Upload Your Photo</span><span class="h-4 overflow-hidden text-xs text-muted-brown"><span class="hint-track block">${['Clear, Bright Photo','Face &amp; Body Visible','One Subject Works Best','Clear, Bright Photo'].map(t=>`<span class="block h-4 leading-4">${t}</span>`).join('')}</span></span></button>
   <input id="file" type="file" accept="image/*" class="hidden">
-  <button data-act="sample" data-style="${st.id}" class="mt-3 w-full text-center text-sm underline underline-offset-4 text-muted-brown hover:text-cream">No photo handy? Try with a sample</button>
+  <button data-act="sample" data-style="${st.id}" class="mt-3 w-full text-center text-sm underline underline-offset-4 text-muted-brown hover:text-cream">No photo handy? Preview with a sample (preview only)</button>
   <button type="button" data-st="open" data-style="${st.id}" class="mt-4 w-full min-h-[3rem] rounded-md border-[2.5px] border-ink bg-white font-bold flex items-center justify-center gap-2 hover:bg-gold/30 transition-colors">${ic('puzzle','w-5 h-5')}Studio <span class="text-xs font-semibold text-muted-brown">create or edit with AI</span></button>
   ${trustRow('mt-4')}<p class="text-xs text-muted-brown mt-2">No sign up required.</p></div></div></div>
   <div class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur py-3 px-4 flex justify-center border-t border-border/40"><a href="/${st.group==='family'?'create-family':'create'}" class="h-10 px-6 rounded-full border border-border font-semibold text-sm flex items-center hover:bg-secondary">Explore other styles</a></div>`;
@@ -602,9 +607,10 @@ function viewPortraits(){
   const cards=S.portraits.slice().sort((a,b)=>sortNew?b.created-a.created:a.created-b.created).map(p=>{
     const st=STYLES.find(s=>s.id===p.styleId);
     if(p.generating)return `<div class="rounded-xl bg-[#F5F2EC] overflow-hidden"><div class="relative aspect-square flex flex-col items-center justify-center gap-3 overflow-hidden skeleton-shimmer"><div class="w-full h-full absolute inset-0 opacity-40" style="background:url('${p.photo}') center/cover"></div><div class="absolute left-0 right-0 h-0.5 bg-gold shadow-[0_0_12px_#FFB703]" style="animation:scanLine 1.8s linear infinite"></div><div class="relative w-10 h-10 rounded-full border-4 border-gold/30 border-t-gold" style="animation:spin 1s linear infinite"></div><span class="relative text-shimmer font-semibold text-sm">Loading…</span></div><div class="p-3"><p class="font-semibold">${st.name}</p><p class="text-xs text-muted-brown">Generating…</p></div></div>`;
-    return `<a href="/editor/${p.id}" class="block rounded-xl bg-[#F5F2EC] overflow-hidden hover:shadow-md transition" ><div class="relative aspect-square flex items-center justify-center p-6" data-carousel>${[0,1,2].map(v=>`<div class="absolute inset-0 flex items-center justify-center p-6 transition-opacity ${v?'opacity-0':''}" data-slide="${v}"><div class="h-full aspect-[3/4]">${puzzleHTML(photoArt(p,{variant:v}),{pc:252,box:'black',cap:9,cls:'h-full w-full'})}</div></div>`).join('')}
+    return `<div class="rounded-xl bg-[#F5F2EC] overflow-hidden hover:shadow-md transition"><a href="/editor/${p.id}" class="block"><div class="relative aspect-square flex items-center justify-center p-6" data-carousel>${[0,1,2].map(v=>`<div class="absolute inset-0 flex items-center justify-center p-6 transition-opacity ${v?'opacity-0':''}" data-slide="${v}"><div class="h-full aspect-[3/4]">${puzzleHTML(photoArt(p,{variant:v}),{pc:252,box:'black',cap:9,cls:'h-full w-full'})}</div></div>`).join('')}
       <button data-next aria-label="Next" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/70 backdrop-blur-md shadow flex items-center justify-center z-10">${ic('right','w-4 h-4')}</button><div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">${[0,1,2].map(v=>`<span data-dot class="w-1.5 h-1.5 rounded-full ${v?'bg-black/25':'bg-black/60'}"></span>`).join('')}</div>
-      <img src="${p.photo}" alt="Source photo" class="absolute bottom-3 left-3 w-14 h-14 object-cover rounded-xl border-[3px] border-white shadow-lg"></div><div class="p-3"><p class="font-semibold">${st.name}</p><p class="text-xs text-muted-brown">${new Date(p.created).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}</p></div></a>`}).join('');
+      <img src="${p.photo}" alt="Source photo" class="absolute bottom-3 left-3 w-14 h-14 object-cover rounded-xl border-[3px] border-white shadow-lg"></div></a><div class="p-3"><div class="flex items-start justify-between gap-2"><div><p class="font-semibold leading-tight">${st.name}</p><p class="text-xs text-muted-brown">${new Date(p.created).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'})}${p.sample?' · Sample':''}</p></div><p class="text-sm font-semibold shrink-0">${p.sample?'':saleHTML(retail(opt((p.cfg&&p.cfg.opt)||'p252').cost))}</p></div>
+   <div class="mt-3 flex gap-2">${p.sample?`<a href="/style/${p.styleId}" class="flex-1 h-10 rounded-full bg-gold/30 font-semibold text-sm flex items-center justify-center">Upload your photo</a>`:`<button type="button" data-qadd="${p.id}" class="flex-1 h-10 rounded-full bg-gold hover:bg-gold-light font-semibold text-sm">Add to cart</button>`}<button type="button" data-pdel="${p.id}" aria-label="Delete this puzzle" class="h-10 px-4 rounded-full border border-border text-sm font-semibold hover:bg-white">Delete</button></div></div></div>`}).join('');
   return `${nav(false)}<div class="pt-16"></div><div class="max-w-6xl mx-auto px-4 py-6 pb-20"><div class="flex items-center justify-between mb-6"><div class="flex items-center gap-3"><a href="/" aria-label="Back" class="w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('left')}</a><h1 class="text-2xl font-bold">My Puzzles</h1></div><label class="flex items-center gap-2 text-sm">${ic('sort','w-4 h-4')}<select id="sort" class="border border-border rounded-lg h-9 px-2 text-sm bg-white"><option value="new" ${sortNew?'selected':''}>Newest first</option><option value="old" ${sortNew?'':'selected'}>Oldest first</option></select></label></div>
   ${cards?`<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">${cards}</div>`:`<div class="text-center py-24"><div class="w-16 h-16 mx-auto rounded-full bg-gold/20 flex items-center justify-center mb-4">${ic('puzzle','w-7 h-7')}</div><h2 class="text-xl font-bold mb-2">No puzzles yet</h2><p class="text-muted-brown mb-6">Upload a photo to preview your first puzzle – it’s free.</p><a href="/create" class="btn-primary !w-auto px-8 mx-auto">Create a puzzle</a></div>`}</div>`;
 }
@@ -612,16 +618,22 @@ let sortNew=true;
 
 /* Editor / configurator */
 function price(){const o=opt(S.cfg.opt);return retail(o.cost)}
+function persistCfg(p){const j=JSON.stringify(S.cfg);if(JSON.stringify(p.cfg||null)!==j){p.cfg=JSON.parse(j);save()}}
 function viewEditor(id){
   const p=S.portraits.find(x=>x.id===id); if(!p){setTimeout(()=>go('/my-puzzles'),0);return ''}
+  const pref=store.get('pz_pref');
+  if(p.cfg&&opt(p.cfg.opt))S.cfg={...S.cfg,...p.cfg};
+  else if(pref&&opt(pref)){S.cfg.opt=pref;S.cfg.orient=geo(pref,S.cfg.orient).orient;S.cfg.box=(PRODUCTS.find(x=>x.id===opt(pref).prod)||{}).box||'black';S.cfg.edge=1}
+  store.del('pz_pref');
   const c=S.cfg, o=opt(c.opt), cnt=S.cart.reduce((a,x)=>a+x.qty,0)+1;
   return `<div class="fixed inset-0 overflow-hidden bg-background bg-white flex flex-col">
   ${promo()}
   <header class="h-16 bg-white border-b border-border/60 shrink-0 flex items-center justify-between px-4"><a href="/my-puzzles" aria-label="Back" class="w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('left')}</a>
-   <button data-act="addcart" class="order-glow relative flex items-center gap-2 h-10 px-5 rounded-full bg-gold hover:bg-gold-light text-black font-semibold shadow-sm">${ic('cart','w-4 h-4')}<span id="pillCount"></span><span class="text-black/40">·</span><span id="pillPrice"></span></button>
-   <button data-act="drawer" aria-label="Menu" class="w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('menu')}</button></header>
+   <button data-act="addcart" class="order-glow relative flex items-center gap-2 h-10 px-5 rounded-full bg-gold hover:bg-gold-light text-black font-semibold shadow-sm"><span>Add to cart</span><span class="text-black/40" aria-hidden="true">·</span><span id="pillPrice"></span></button>
+   <div class="flex items-center gap-1"><button data-act="cart" aria-label="Open cart" class="relative w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('cart','w-5 h-5')}<span id="cartBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-coral text-white text-[10px] font-bold items-center justify-center"></span></button><button data-act="drawer" aria-label="Menu" class="w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('menu')}</button></div></header>
+  ${p.sample?'<div class="bg-gold/30 border-b border-ink/10 text-center text-xs sm:text-sm font-semibold px-4 py-2 shrink-0">Sample preview only. <a href="/style/'+p.styleId+'" class="underline">Upload your photo</a> to order this puzzle.</div>':''}
   <div class="py-2.5 flex justify-center gap-4 sm:gap-8 text-[11px] sm:text-xs text-muted-brown shrink-0">${[['truck','Free shipping'],['check','Easy storage box'],['shield','30-day guarantee']].map(t=>`<span class="flex items-center gap-1.5">${ic(t[0],'w-3.5 h-3.5')}${t[1]}</span>`).join('')}</div>
-  <main class="flex-1 overflow-auto pb-32"><div id="canvas" class="flex gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar px-[13vw] sm:px-0 sm:justify-center py-4 min-h-full items-center"></div></main>
+  <main class="flex-1 overflow-auto pb-40"><p id="orientNote" class="hidden mx-4 mt-3 rounded-md bg-gold/25 px-3 py-2 text-center text-xs font-semibold"></p><div id="canvas" class="flex gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar px-[13vw] sm:px-0 sm:justify-center pt-4 pb-28 min-h-full items-center"></div></main>
   <div class="fixed bottom-4 inset-x-0 z-30 flex justify-center pointer-events-none"><div class="pointer-events-auto bg-white rounded-2xl border border-border/50 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.22)] px-2 py-2 flex items-center gap-1">
    ${[['size','Size','sizeI'],['room','Preview','room']].map(t=>`<button data-sheet="${t[0]}" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-semibold hover:text-gold ${S.sheet===t[0]?'text-gold':''}">${ic(t[2])}${t[1]}</button>`).join('')}<span class="w-px h-8 bg-border mx-1"></span>
    <a href="/create" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-semibold hover:text-gold"><span class="w-6 h-6 rounded-full bg-gold/20 flex items-center justify-center">${ic('plus','w-4 h-4')}</span>Create</a></div></div>
@@ -631,12 +643,16 @@ function drawCanvas(){
   const p=S.portraits.find(x=>x.id===S.route.split('/')[2]); if(!p)return; const c=S.cfg,o=opt(c.opt),D=geo(o.id,c.orient);
   $('#canvas').innerHTML=[0,1,2].map(v=>`<div class="snap-center shrink-0 w-[74vw] max-w-[480px] sm:w-96 flex flex-col items-center cursor-pointer" data-variant="${v}">
     <div class="w-full transition ${c.variant===v?'':'opacity-60 scale-95'} ${c.variant===v?'drop-shadow-xl':''}">${puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:v}),{orient:D.orient,ar:D.ar,pc:o.pc,box:c.box,edge:c.edge,cap:o.pc>300?26:20,emb:c.variant===v})}</div>
-    <p class="text-xs font-bold mt-3 ${c.variant===v?'text-ink':'text-muted-brown'}">${VARIANT_NAMES[v]}</p><p class="text-[11px] text-muted-brown">${o.pc} pieces · ${o.type}${o.chunky?' · big pieces, ages 3+':''}</p><p class="text-sm font-semibold">${money(retail(o.cost))}</p></div>`).join('');
-  roll('#pillCount',`${S.cart.reduce((a,x)=>a+x.qty,0)+1} Puzzle${S.cart.length?'s':''}`.replace(/ Puzzles?$/,''),true); roll('#pillPrice',money(price()+S.cart.reduce((a,x)=>a+x.qty*x.price,0)));
+    <p class="text-xs font-bold mt-3 ${c.variant===v?'text-ink':'text-muted-brown'}">${VARIANT_NAMES[v]}</p><p class="text-[11px] text-muted-brown">${o.pc} pieces · ${o.type}${o.chunky?' · big pieces, ages 3+':''}</p><p class="text-sm font-semibold">${saleHTML(retail(o.cost))}</p></div>`).join('');
+  const n=S.cart.reduce((a,x)=>a+x.qty,0),bd=$('#cartBadge');if(bd){bd.textContent=n;bd.classList.toggle('hidden',!n);bd.classList.toggle('flex',!!n);bd.parentElement.setAttribute('aria-label','Open cart, '+n+(n===1?' item':' items'))}
+  roll('#pillPrice',money(sale(price())));
+  const on=$('#orientNote');if(on){const forced=!orientOK(S.cfg.opt,'portrait');on.textContent=forced?'This size is printed in landscape only, so your photo is cropped to fit and its edges may be trimmed. For a portrait puzzle, choose a Premium size.':'';on.classList.toggle('hidden',!forced)}
+  persistCfg(p);
 }
 function roll(sel,str,suffix){
   const el=$(sel); if(!el)return; const txt=suffix?str:str;
-  if(el.dataset.len!=String(txt.length)){el.dataset.len=txt.length;el.innerHTML=[...txt].map(ch=>/\d/.test(ch)?`<span class="roll"><span>${[...Array(10)].map((_,i)=>`<i>${i}</i>`).join('')}</span></span>`:`<span>${ch}</span>`).join('')+(suffix?` <span class="ml-1">Puzzle${S.cart.length?'s':''}</span>`:'')}
+  el.setAttribute('role','img');el.setAttribute('aria-label',txt);
+  if(el.dataset.len!=String(txt.length)){el.dataset.len=txt.length;el.innerHTML=[...txt].map(ch=>/\d/.test(ch)?`<span class="roll" aria-hidden="true"><span>${[...Array(10)].map((_,i)=>`<i>${i}</i>`).join('')}</span></span>`:`<span aria-hidden="true">${ch}</span>`).join('')}
   [...txt].forEach((ch,i)=>{if(/\d/.test(ch)){const t=el.children[i].firstChild;requestAnimationFrame(()=>t.style.transform=`translateY(${-ch*10}%)`)}});
 }
 function sheetHTML(){
@@ -645,7 +661,7 @@ function sheetHTML(){
   let body='', title='';
   const card=(sel,inner,act)=>`<button ${act} class="shrink-0 rounded-xl border-2 p-2.5 flex flex-col items-center ${sel?'border-gold':'border-border/60'}">${inner}</button>`;
   if(sheet==='size'){title='Choose size';
-    body=`<div class="flex gap-2 mb-3">${['portrait','landscape'].map(r=>`<button data-orient="${r}" class="h-8 px-4 rounded-full text-xs font-semibold border ${c.orient===r?'bg-gold border-gold':'border-border'}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div><div class="flex gap-3 overflow-x-auto no-scrollbar pb-1">${OPTIONS.map(x=>card(x.id===c.opt,`<div class="w-full h-20 bg-secondary/40 rounded-lg flex items-center justify-center p-2 mb-2"><div class="h-full" style="aspect-ratio:${geo(x.id,c.orient).ar}">${mini(x)}</div></div><span class="text-sm font-semibold ${x.id===c.opt?'text-gold':''}">${x.pc} pieces</span><span class="text-[11px] text-muted-brown">${x.type}</span>${x.chunky?'<span class="text-[10px] font-bold text-coral">Big pieces · ages 3+</span>':''}${!orientOK(x.id,'portrait')?'<span class="text-[10px] text-muted-brown">Landscape only</span>':''}<span class="text-sm font-semibold">${money(retail(x.cost))}</span>`,`data-opt="${x.id}"`).replace('shrink-0','shrink-0 w-[148px]')).join('')}</div>`}
+    body=`<div class="flex gap-2 mb-3">${['portrait','landscape'].map(r=>`<button data-orient="${r}" class="h-8 px-4 rounded-full text-xs font-semibold border ${c.orient===r?'bg-gold border-gold':'border-border'}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div><div class="grid grid-cols-2 gap-3 max-h-[46vh] overflow-y-auto pb-1 sm:flex sm:max-h-none sm:overflow-y-visible sm:overflow-x-auto no-scrollbar">${OPTIONS.map(x=>card(x.id===c.opt,`<div class="w-full h-20 bg-secondary/40 rounded-lg flex items-center justify-center p-2 mb-2"><div class="h-full" style="aspect-ratio:${geo(x.id,c.orient).ar}">${mini(x)}</div></div><span class="text-sm font-semibold ${x.id===c.opt?'text-gold':''}">${x.pc} pieces</span><span class="text-[11px] text-muted-brown">${x.type}</span>${x.chunky?'<span class="text-[10px] font-bold text-coral">Big pieces · ages 3+</span>':''}${!orientOK(x.id,'portrait')?'<span class="text-[10px] text-muted-brown">Landscape only</span>':''}<span class="text-sm font-semibold">${saleHTML(retail(x.cost))}</span>`,`data-opt="${x.id}"`).replace('shrink-0','shrink-0 sm:w-[148px]')).join('')}</div>`}
   if(sheet==='box'){title='Choose box';body=`<div class="flex gap-3 overflow-x-auto no-scrollbar">${BOXES.map(b=>card(b.id===c.box,`<div class="w-16 h-16 rounded-lg mb-2" style="background:${b.bg};box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><div class="m-3 w-10 h-10 bg-gold/70 rounded-sm" style="margin:12px"></div></div><span class="text-xs font-semibold ${b.id===c.box?'text-gold':''}">${b.name}</span>`,`data-box="${b.id}"`)).join('')}</div>`}
   if(sheet==='edge'){title='Choose border';body=`<div class="flex gap-3 overflow-x-auto no-scrollbar">${EDGES.map(e=>card(e.id===c.edge,`<div class="w-14 h-[72px] mb-2">${puzzleHTML(styleArt(STYLES[14]),{pc:110,box:c.box,edge:e.id,cap:5,cls:'h-full'})}</div><span class="text-xs font-semibold ${e.id===c.edge?'text-gold':''}">${e.name}</span>`,`data-edge="${e.id}"`)).join('')}</div>`}
   return `<div data-sheet="" class="fixed inset-0 z-40 bg-black/20"></div><div class="fixed bottom-0 inset-x-0 z-50"><div class="mx-auto w-full sm:w-fit bg-white rounded-t-2xl sm:rounded-2xl sm:mb-4 shadow-[0_-6px_30px_rgba(0,0,0,0.15)] px-4 pt-4 pb-5 max-w-full"><div class="flex justify-between mb-3"><span class="text-sm font-semibold">${title}</span><button data-sheet="" class="text-gold font-semibold text-sm">Done</button></div>${body}${sheet==='size'&&o.est?`<p class="text-[10px] text-muted-brown mt-2">Some per-size prices are estimates until live Printify pricing is connected.</p>`:''}</div></div>`;
@@ -698,8 +714,9 @@ const viewLegal=()=>`${nav(false)}<div class="pt-24 max-w-3xl mx-auto px-4 pb-20
 
 function cartOverlay(){
   const M=cartMath();
-  return `<div class="fixed inset-0 z-[90] bg-white overflow-y-auto"><div class="max-w-3xl mx-auto px-4"><div class="flex items-center justify-between py-5 border-b border-border/50"><div class="flex items-center gap-2 text-xl font-bold">${ic('cart')}Your Cart</div><button data-act="cart" class="h-10 px-4 rounded-full border border-border text-sm font-semibold hover:bg-secondary">← Continue Shopping</button></div>
-  ${S.cart.length?`<div class="py-6 space-y-4">${S.cart.map((it,i)=>{const p=S.portraits.find(x=>x.id===it.pid),o=opt(it.opt);return `<div class="flex gap-4 items-center border border-border/50 rounded-2xl p-3"><div class="w-20 shrink-0">${p?(()=>{const D=geo(it.opt,it.orient);return puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:it.variant}),{orient:D.orient,ar:D.ar,pc:o.pc,box:it.box,edge:it.edge,cap:5})})():''}</div><div class="flex-1"><p class="font-semibold">${o.pc}-piece ${o.type}</p><p class="text-xs text-muted-brown">${it.orient} · ${BOXES.find(b=>b.id===it.box).name} · qty ${it.qty}</p></div><div class="text-right"><p class="font-semibold">${money(it.price*it.qty)}</p><button data-rm="${i}" class="text-xs text-muted-brown underline">Remove</button></div></div>`}).join('')}
+  return `<div class="fixed inset-0 z-[90]"><div class="hidden md:block absolute inset-0 bg-black/40" data-act="cart" aria-hidden="true"></div><div class="absolute inset-y-0 right-0 w-full md:w-[440px] bg-white overflow-y-auto md:shadow-2xl" role="dialog" aria-label="Your cart"><div class="px-4"><div class="flex items-center justify-between py-5 border-b border-border/50"><div class="flex items-center gap-2 text-xl font-bold">${ic('cart')}Your Cart</div><button data-act="cart" class="h-10 px-4 rounded-full border border-border text-sm font-semibold hover:bg-secondary">← Continue Shopping</button></div>
+  ${S.cart.length?`<div class="py-6 space-y-4">${S.cart.map((it,i)=>{const p=S.portraits.find(x=>x.id===it.pid),o=opt(it.opt),st=p&&STYLES.find(x=>x.id===p.styleId);return `<div class="flex gap-3 items-start border border-border/50 rounded-2xl p-3"><div class="w-16 shrink-0">${p?(()=>{const D=geo(it.opt,it.orient);return puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:it.variant}),{orient:D.orient,ar:D.ar,pc:o.pc,box:it.box,edge:it.edge,cap:5})})():''}</div><div class="flex-1 min-w-0"><p class="font-semibold leading-tight">${st?st.name:'Custom puzzle'}${VARIANT_NAMES[it.variant]?' · '+VARIANT_NAMES[it.variant]:''}</p><p class="text-xs text-muted-brown mt-0.5">${o.pc}-piece ${o.type}</p><p class="text-xs text-muted-brown">${it.orient[0].toUpperCase()+it.orient.slice(1)} · ${BOXES.find(b=>b.id===it.box).name}</p>${p&&p.sample?'<p class="text-xs font-bold text-[#B33A2B] mt-1">Sample preview, it can’t be ordered. Remove it or upload your photo.</p>':''}
+   <div class="mt-2 inline-flex items-center rounded-full border border-border"><button type="button" data-qm="${i}" aria-label="Decrease quantity" class="w-9 h-9 rounded-full hover:bg-secondary text-lg leading-none">−</button><span class="w-8 text-center text-sm font-semibold" aria-live="polite">${it.qty}</span><button type="button" data-qp="${i}" aria-label="Increase quantity" class="w-9 h-9 rounded-full hover:bg-secondary text-lg leading-none">+</button></div></div><div class="text-right shrink-0"><p class="font-semibold">${money(it.price*it.qty)}</p><button data-rm="${i}" class="text-xs text-muted-brown underline mt-1">Remove</button></div></div>`}).join('')}
    <div class="border-t pt-4 space-y-3">
     ${M.k?`<div class="flex items-center justify-between gap-3 rounded-xl bg-[#FFF4C7] border-2 border-ink/80 px-3 py-2"><p class="text-sm"><span class="font-black">${S.coupon}</span> · ${M.k.label}, ${M.k.pct}% off</p><button data-act="couponrm" class="text-xs underline text-muted-brown">Remove</button></div>`
     :`<form data-act="couponform" class="flex gap-2"><input id="couponIn" type="text" autocapitalize="characters" autocomplete="off" placeholder="Coupon code" aria-label="Coupon code" class="flex-1 h-11 rounded-lg border border-border px-3 outline-none focus:border-gold uppercase"><button type="submit" data-act="couponapply" class="h-11 px-5 rounded-lg border-2 border-ink font-bold hover:bg-gold/30">Apply</button></form><p id="couponMsg" class="text-xs text-[#B33A2B] min-h-[1rem]" aria-live="polite"></p>`}
@@ -707,8 +724,8 @@ function cartOverlay(){
     ${M.k?`<div class="flex justify-between text-sm text-success"><span>${M.k.label} (${M.k.pct}% off)</span><span>−${money(M.disc)}</span></div>`:''}
     <div class="flex justify-between text-sm"><span>Shipping</span><span>Free</span></div>
     <div class="flex justify-between text-lg font-bold pt-3 border-t"><span>Total</span><span>${money(M.total)}</span></div></div>
-   <p class="text-xs text-muted-brown">Printed to order: most orders ship in about 10 days. Free shipping within the United States only. Sales tax, if any, is added at checkout.</p><button data-act="checkout" class="btn-primary !h-12 !text-base">Checkout</button></div>`
-  :`<div class="flex flex-col items-center text-center py-24 text-muted-brown">${ic('bag','w-14 h-14 opacity-40')}<h2 class="text-xl font-bold text-cream mt-4">Your cart is empty</h2><p class="mb-6 text-sm">Create a puzzle to get started.</p><button data-act="cart" class="btn-primary !w-[380px] max-w-full">Continue Shopping</button></div>`}</div></div>`;
+   <p class="text-xs text-muted-brown">Printed to order: most orders ship in about 10 days, and holiday orders may take longer. Free shipping within the United States only. Sales tax, if any, is added at checkout.</p><button data-act="checkout" class="btn-primary !h-12 !text-base">Checkout</button></div>`
+  :`<div class="flex flex-col items-center text-center py-24 text-muted-brown">${ic('bag','w-14 h-14 opacity-40')}<h2 class="text-xl font-bold text-cream mt-4">Your cart is empty</h2><p class="mb-6 text-sm">Create a puzzle to get started.</p><button data-act="cart" class="btn-primary !w-[380px] max-w-full">Continue Shopping</button></div>`}</div></div></div>`;
 }
 
 /* ---------- Router & rendering ---------- */
@@ -730,6 +747,7 @@ async function uploadOriginal(p){
 async function doCheckout(btn){
   if(!S.cart.length||(btn&&btn.disabled))return;
   if(!API.url){toast('Checkout is not available yet.');return}
+  if(S.cart.some(it=>{const p=S.portraits.find(x=>x.id===it.pid);return p&&p.sample})){toast('Your cart has a sample preview that can’t be ordered. Remove it or upload your own photo.');return}
   const label=btn?btn.textContent:'';
   if(btn){btn.disabled=true;btn.textContent='Preparing checkout…'}
   const reset=()=>{if(btn){btn.disabled=false;btn.textContent=label}};
@@ -776,6 +794,7 @@ document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const a=e.target.closest('a[href]'); if(!a||a.target||a.hasAttribute('download'))return;
   if(a.dataset.promo==='christmas')applyXmas();
+  if(a.dataset.pref)store.set('pz_pref',a.dataset.pref);
   const u=new URL(a.href,location.href); if(u.origin!==location.origin||/^(mailto|tel):/.test(a.getAttribute('href')))return;
   if(u.pathname===location.pathname&&u.search===location.search&&u.hash)return;
   e.preventDefault(); go(u.pathname+u.search+u.hash);
@@ -905,7 +924,7 @@ document.addEventListener('mousemove',e=>{const t=e.target.closest('.tilt');docu
   if(t.dataset.base===undefined)t.dataset.base=t.style.transform||'';const r=t.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;t.classList.add('on-t');
   t.style.transform=`${t.dataset.base} perspective(800px) rotateY(${(px*12).toFixed(1)}deg) rotateX(${(-py*12).toFixed(1)}deg) translateY(-6px)`});
 document.addEventListener('click',e=>{
-  const c=e.target.closest('[data-ch]');if(c){document.querySelectorAll('[data-ch]').forEach(b=>b.classList.toggle('sel',b===c));const pc=+c.dataset.ch,x=challengeInner(pc);document.getElementById('chPrev').innerHTML=x.prev;document.getElementById('chMeta').innerHTML=x.meta;document.getElementById('chBadge').textContent=pc+' pieces'}
+  const c=e.target.closest('[data-ch]');if(c){document.querySelectorAll('[data-ch]').forEach(b=>b.classList.toggle('sel',b===c));const pc=+c.dataset.ch,x=challengeInner(pc);document.getElementById('chPrev').innerHTML=x.prev;document.getElementById('chMeta').innerHTML=x.meta;document.getElementById('chBadge').textContent=pc+' pieces';document.getElementById('chMake')?.setAttribute('data-pref',CH.find(y=>y[0]===pc)[5])}
   const f=e.target.closest('[data-filter]');if(f){document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('sel',b===f));document.querySelectorAll('#shelf [data-g]').forEach(a=>{const show=f.dataset.filter==='all'||a.dataset.g===f.dataset.filter;a.classList.toggle('hidden',!show);if(show){a.classList.remove('animate-float-up');void a.offsetWidth;a.classList.add('animate-float-up')}})}
 });
 function initCarousels(){
@@ -918,6 +937,8 @@ function initCarousels(){
   });
 }
 function toast(msg){const t=document.createElement('div');t.className='pointer-events-auto bg-cream text-white rounded-xl px-4 py-3 text-sm shadow-lg mb-2 animate-float-up';t.textContent=msg;$('#toast').appendChild(t);setTimeout(()=>t.remove(),3000)}
+function toastAct(msg,label,fn){const t=document.createElement('div');t.className='pointer-events-auto bg-cream text-white rounded-xl px-4 py-3 text-sm shadow-lg mb-2 animate-float-up flex items-center justify-between gap-4';const m=document.createElement('span');m.textContent=msg;const b=document.createElement('button');b.type='button';b.className='font-bold underline shrink-0';b.textContent=label;b.onclick=()=>{fn();t.remove()};t.append(m,b);$('#toast').appendChild(t);setTimeout(()=>t.remove(),7000)}
+function cartRemove(i){const it=S.cart.splice(i,1)[0];if(!it)return;save();setOverlay(cartOverlay());refreshChrome();toastAct('Removed from cart','Undo',()=>{S.cart.splice(i,0,it);save();if(S.cartOpen)setOverlay(cartOverlay());refreshChrome()})}
 function refreshChrome(){ // re-render nav badge without full re-render
   const nv=document.getElementById('nav'); if(!nv)return; const home=S.route==='/'||!S.route; const tmp=document.createElement('div');tmp.innerHTML=nav(home);nv.replaceWith(tmp.firstElementChild);
 }
@@ -925,7 +946,7 @@ function setOverlay(html){$('#overlays').innerHTML=html}
 
 /* ---------- Events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-act],[data-sheet],[data-opt],[data-box],[data-edge],[data-orient],[data-variant],[data-rm],[data-q],[data-close],[data-scroll]'); if(!t)return;
+  const t=e.target.closest('[data-act],[data-sheet],[data-opt],[data-box],[data-edge],[data-orient],[data-variant],[data-rm],[data-qm],[data-qp],[data-qadd],[data-pdel],[data-q],[data-close],[data-scroll]'); if(!t)return;
   const a=t.dataset.act;
   if(t.hasAttribute('data-scroll')){const id=t.getAttribute('href').slice(1);if(document.getElementById(id)){e.preventDefault();document.getElementById(id).scrollIntoView({behavior:'smooth'})}return}
   if(t.hasAttribute('data-close')){S.drawer=false;setOverlay(S.cartOpen?cartOverlay():'');return}
@@ -936,15 +957,23 @@ document.addEventListener('click',e=>{
   else if(a==='stylego'&&S.pend?.result){startGen(S.pend.styleId,S.pend.result)}
   else if(a==='styleretry'&&S.pend){applyStyle(S.pend.styleId,S.pend.photo)}
   else if(a==='styleorig'&&S.pend){startGen(S.pend.styleId,S.pend.photo)}
-  else if(a==='sample'){startGen(t.dataset.style,sampleDataURL(t.dataset.style))}
-  else if(a==='addcart'){const c=S.cfg,o=opt(c.opt);S.cart.push({pid:S.route.split('/')[2],opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost)});save();document.querySelectorAll('[data-modal]').forEach(m=>m.remove());S.sheet=null;toast('Added to cart');refreshChrome();drawCanvas();$('#sheet').innerHTML='';S.cartOpen=true;setOverlay(cartOverlay());document.body.style.overflow='hidden'}
+  else if(a==='sample'){startGen(t.dataset.style,sampleDataURL(t.dataset.style),true)}
+  else if(a==='addcart'){const pid=S.route.split('/')[2],pp=S.portraits.find(x=>x.id===pid);
+    if(pp&&pp.sample){toast('This sample can’t be ordered. Upload your own photo to order this puzzle.');return}
+    const c=S.cfg,o=opt(c.opt),same=S.cart.find(x=>x.pid===pid&&x.opt===c.opt&&x.orient===c.orient&&x.box===c.box&&x.edge===c.edge&&x.variant===c.variant);
+    if(same)same.qty=Math.min(10,same.qty+1);else S.cart.push({pid,opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost)});
+    save();document.querySelectorAll('[data-modal]').forEach(m=>m.remove());S.sheet=null;refreshChrome();drawCanvas();$('#sheet').innerHTML='';S.cartOpen=true;setOverlay(cartOverlay());document.body.style.overflow='hidden'}
   else if(a==='closemodal'){t.closest('[data-modal]').remove()}
   else if(a==='popsubmit'){t.closest('[data-modal]').remove();toast('Code sent! (demo)')}
-  else if(a==='couponrm'){setCoupon('');setOverlay(cartOverlay())}
-  else if(a==='couponapply'||a==='couponform'){e.preventDefault();const v=(document.getElementById('couponIn')?.value||'').trim().toUpperCase(),k=COUPONS[v];if(k&&k.valid()){setCoupon(v);setOverlay(cartOverlay());toast(k.label+': '+k.pct+'% off applied')}else{const m=document.getElementById('couponMsg');if(m)m.textContent=k?'That code has expired.':'That code is not valid.'}}
+  else if(a==='couponrm'){store.set('pz_kx',1);setCoupon('');setOverlay(cartOverlay())}
+  else if(a==='couponapply'||a==='couponform'){e.preventDefault();const v=(document.getElementById('couponIn')?.value||'').trim().toUpperCase(),k=COUPONS[v];if(k&&k.valid()){store.del('pz_kx');setCoupon(v);setOverlay(cartOverlay());toast(k.label+': '+k.pct+'% off applied')}else{const m=document.getElementById('couponMsg');if(m)m.textContent=k?'That code has expired.':'That code is not valid.'}}
   else if(a==='checkout'){doCheckout(t)}
   else if(a==='fakelogin'){e.preventDefault()}
-  else if(t.dataset.rm!==undefined){S.cart.splice(+t.dataset.rm,1);save();setOverlay(cartOverlay());refreshChrome()}
+  else if(t.dataset.qadd!==undefined){const pp=S.portraits.find(x=>x.id===t.dataset.qadd);if(pp){const c={opt:'p252',orient:'portrait',box:'black',edge:1,variant:0,...(pp.cfg||{})},o=opt(c.opt),same=S.cart.find(x=>x.pid===pp.id&&x.opt===c.opt&&x.orient===c.orient&&x.box===c.box&&x.edge===c.edge&&x.variant===c.variant);if(same)same.qty=Math.min(10,same.qty+1);else S.cart.push({pid:pp.id,opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost)});save();refreshChrome();S.cartOpen=true;setOverlay(cartOverlay());document.body.style.overflow='hidden'}}
+  else if(t.dataset.pdel!==undefined){const id=t.dataset.pdel,inCart=S.cart.some(x=>x.pid===id);if(!confirm(inCart?'Delete this puzzle? It will also be removed from your cart.':'Delete this puzzle?'))return;S.portraits=S.portraits.filter(x=>x.id!==id);S.cart=S.cart.filter(x=>x.pid!==id);try{ORIG.del&&ORIG.del(id)}catch(e){}save();refreshChrome();route()}
+  else if(t.dataset.qp!==undefined){const it=S.cart[+t.dataset.qp];if(it){it.qty=Math.min(10,it.qty+1);save();setOverlay(cartOverlay());refreshChrome()}}
+  else if(t.dataset.qm!==undefined){const i=+t.dataset.qm,it=S.cart[i];if(it){if(it.qty>1){it.qty--;save();setOverlay(cartOverlay());refreshChrome()}else cartRemove(i)}}
+  else if(t.dataset.rm!==undefined){cartRemove(+t.dataset.rm)}
   else if(t.dataset.q){chatAsk(t.dataset.q)}
   else if(t.dataset.opt){S.cfg.opt=t.dataset.opt;const o=opt(S.cfg.opt);if(!orientOK(o.id,S.cfg.orient)){S.cfg.orient=geo(o.id,S.cfg.orient).orient;toast('This puzzle is made in landscape only')}S.cfg.box=(PRODUCTS.find(x=>x.id===o.prod)||{}).box||'black';S.cfg.edge=1;drawCanvas();$('#sheet').innerHTML=sheetHTML()}
   else if(t.dataset.box){S.cfg.box=t.dataset.box;drawCanvas();$('#sheet').innerHTML=sheetHTML()}
@@ -975,7 +1004,7 @@ async function applyStyle(styleId,photo){
   S.pend={styleId,photo};
   if(!API.url||!AI_STYLES.has(styleId))return startGen(styleId,photo);
   const st=STYLES.find(x=>x.id===styleId)||{name:'chosen'};
-  styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">Creating your ${escH(st.name)} look</p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">One quick step: tick the box below to confirm you are human. We start right after.</p><div class="w-full h-3 rounded-full bg-ink/10 mt-4 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stBar2w"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:2%;transition:width 1s linear"></div></div><p class="mt-2 font-display font-bold text-lg" id="stPct2">0%</p><p id="stStage" class="text-xs text-muted-brown mt-1" aria-live="polite">Starting…</p><p class="text-xs text-muted-brown mt-1">This usually takes 10 to 30 seconds. Please keep this window open.</p><button type="button" data-act="stylecancel" class="mt-3 text-sm underline text-muted-brown min-h-[44px]">Cancel</button>`);
+  styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">Creating your ${escH(st.name)} look</p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">Checking that you are human… this takes a moment. If a box appears below, tick it and we start right after.</p><div class="w-full h-3 rounded-full bg-ink/10 mt-4 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stBar2w"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:2%;transition:width 1s linear"></div></div><p class="mt-2 font-display font-bold text-lg" id="stPct2">0%</p><p id="stStage" class="text-xs text-muted-brown mt-1" aria-live="polite">Starting…</p><p class="text-xs text-muted-brown mt-1">This usually takes 10 to 30 seconds. Please keep this window open.</p><button type="button" data-act="stylecancel" class="mt-3 text-sm underline text-muted-brown min-h-[44px]">Cancel</button>`);
   const t0=Date.now(),names={human:'Checking you are human',sent:'Creating your image',received:'Almost done'};let cur='Starting';
   const tick=setInterval(()=>{const sec=(Date.now()-t0)/1000,pc=pctAt(sec),el=document.getElementById('stStage'),b=document.getElementById('stBar2'),l=document.getElementById('stPct2'),w=document.getElementById('stBar2w');if(el)el.textContent=cur+' · '+Math.round(sec)+'s';if(b)b.style.width=Math.max(2,pc)+'%';if(l)l.textContent=pc+'%';if(w)w.setAttribute('aria-valuenow',pc)},1000);
   S.pend.tick=tick;S.pend.cancelled=false;
@@ -992,8 +1021,8 @@ async function applyStyle(styleId,photo){
 const ORIG={db(){return this._d||(this._d=new Promise((res,rej)=>{const r=indexedDB.open('pz_orig',1);r.onupgradeneeded=()=>r.result.createObjectStore('o');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
   async put(id,blob){try{const d=await this.db();await new Promise((res,rej)=>{const t=d.transaction('o','readwrite');t.objectStore('o').put({blob,at:Date.now()},id);t.oncomplete=res;t.onerror=()=>rej(t.error)});return true}catch(e){return false}},
   async get(id){try{const d=await this.db();return await new Promise((res,rej)=>{const r=d.transaction('o').objectStore('o').get(id);r.onsuccess=()=>res(r.result&&r.result.blob||null);r.onerror=()=>rej(r.error)})}catch(e){return null}}};
-function startGen(styleId,photo){
-  const p={id:'p'+Date.now(),styleId,photo,created:Date.now()};
+function startGen(styleId,photo,isSample){
+  const p={id:'p'+Date.now(),styleId,photo,created:Date.now()};if(isSample)p.sample=true;
   if(S.origFile){const f=S.origFile;S.origFile=null;ORIG.put(p.id,f).then(ok=>{if(ok){p.orig=1;save()}})}
   S.portraits.push(p);save();
   document.querySelectorAll('[data-modal]').forEach(m=>m.remove());
@@ -1008,7 +1037,7 @@ function chatAsk(q){
   setTimeout(()=>{c.insertAdjacentHTML('beforeend',`<div class="flex mb-3"><div class="bg-secondary rounded-2xl rounded-bl-sm px-4 py-2 max-w-[80%] text-sm">${FAQ_BOT[key]||'Thanks for asking. For anything not covered here, please email '+CONTACT+' and we will get back to you.'}</div></div>`);c.scrollTop=c.scrollHeight},500);c.scrollTop=c.scrollHeight;
 }
 // Nav hide-on-scroll
-addEventListener('scroll',()=>{const n=document.getElementById('nav');if(!n)return;const y=scrollY;n.classList.toggle('-translate-y-full',y>S.lastScroll&&y>80);n.classList.toggle('translate-y-0',!(y>S.lastScroll&&y>80));S.lastScroll=y},{passive:true});
+addEventListener('scroll',()=>{const sc=document.getElementById('stickyCta');if(sc)sc.classList.toggle('translate-y-full',scrollY<innerHeight*0.9);const n=document.getElementById('nav');if(!n)return;const y=scrollY;n.classList.toggle('-translate-y-full',y>S.lastScroll&&y>80);n.classList.toggle('translate-y-0',!(y>S.lastScroll&&y>80));S.lastScroll=y},{passive:true});
 
 /* ---------- AI Studio: create from a description, or upload and edit ---------- */
 const LOOKS=[
@@ -1024,6 +1053,7 @@ const EXAMPLES=['A little explorer on a space adventure','Our family as a waterc
 const ST={mode:'create',prompt:'',aspect:'3:4',img:null,fromResult:false,look:null,instr:'',res:null,busy:false,err:'',style:null,left:null,wid:undefined,step:0};
 const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stField='w-full rounded-md border-2 border-ink/30 focus:border-ink focus:outline-none focus:ring-2 focus:ring-gold/70 p-3 text-base bg-white';
+function stCanRun(){return ST.mode==='create'?(ST.prompt||'').trim().length>=3:!!ST.img&&(!!ST.look||(ST.instr||'').trim().length>=3)}
 function studioHTML(){
   const demo=!API.url, create=ST.mode==='create';
   const modeBtn=(m,t,d)=>`<button type="button" data-st="mode" data-mode="${m}" aria-pressed="${ST.mode===m}" class="text-left rounded-md border-2 p-3 sm:p-4 transition-colors min-h-[64px] ${ST.mode===m?'border-ink bg-gold/25':'border-ink/20 bg-white hover:border-ink/50'}"><span class="block font-bold ${ST.mode===m?'text-ink':''}">${t}</span><span class="block text-xs sm:text-sm text-muted-brown mt-0.5">${d}</span></button>`;
@@ -1033,7 +1063,7 @@ function studioHTML(){
     <textarea id="stPrompt" maxlength="400" rows="4" placeholder="A little explorer on a space adventure, bright and cheerful" class="${stField}">${escH(ST.prompt)}</textarea>
     <div class="flex flex-wrap gap-2 mt-2">${EXAMPLES.map(x=>`<button type="button" data-st="example" data-text="${escH(x)}" class="text-xs rounded-full border border-ink/25 px-3 py-2 hover:border-ink hover:bg-gold/20 text-left">${escH(x)}</button>`).join('')}</div>
     <fieldset class="mt-4"><legend class="text-sm font-bold mb-1">Orientation</legend><div class="flex gap-2">${[['3:4','Portrait'],['4:3','Landscape']].map(a=>`<label class="flex-1 cursor-pointer"><input type="radio" name="stAsp" value="${a[0]}" class="sr-only peer" ${ST.aspect===a[0]?'checked':''}><span class="block text-center rounded-md border-2 border-ink/20 py-2.5 text-sm font-semibold peer-checked:border-ink peer-checked:bg-gold/30 peer-focus-visible:ring-2 peer-focus-visible:ring-gold">${a[1]}</span></label>`).join('')}</div></fieldset>
-    <button type="button" data-st="run" class="btn-primary mt-5" ${ST.busy?'disabled':''}>Create image</button>`;
+    <button type="button" data-st="run" class="btn-primary mt-5 disabled:opacity-50 disabled:cursor-not-allowed" ${ST.busy||!stCanRun()?'disabled':''}>Create image</button><p class="text-xs text-muted-brown mt-2 ${stCanRun()?'hidden':''}" data-runhint>Describe your picture to enable this button.</p>`;
   }else{
     form=`<p class="text-sm font-bold mb-1">1. Your photo</p>
     ${ST.img?`<div class="flex items-center gap-3 rounded-md border-2 border-ink/20 p-2"><img src="${ST.img}" alt="Your photo" class="w-16 h-16 rounded object-cover"><div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">${ST.fromResult?'Your generated image':'Photo ready'}</p><label class="text-sm text-ink font-semibold underline cursor-pointer inline-block py-1">Replace<input id="stFile" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only"></label></div></div>`
@@ -1042,21 +1072,21 @@ function studioHTML(){
     <div class="grid grid-cols-3 sm:grid-cols-4 gap-2" role="group" aria-label="Looks">${LOOKS.map(l=>`<button type="button" data-st="look" data-look="${l.id}" aria-pressed="${ST.look===l.id}" class="group relative rounded-md border-2 overflow-hidden text-left min-h-[44px] ${ST.look===l.id?'border-ink ring-2 ring-gold':'border-ink/20 hover:border-ink/60'}"><span class="block aspect-[4/3] relative" style="background:linear-gradient(135deg,${l.c[0]},${l.c[1]})"><img src="/assets/looks/${l.id}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover">${l.tag?'<span class="absolute top-1 left-1 rounded bg-ink text-paper text-[10px] font-bold px-1.5 py-0.5">'+l.tag+'</span>':''}</span><span class="block px-1.5 py-1.5 text-[11px] sm:text-xs font-bold leading-tight bg-white min-h-[2.4rem]">${l.name}</span></button>`).join('')}</div>
     <label for="stInstr" class="block text-sm font-bold mt-4 mb-1">3. Describe the change <span class="font-normal text-muted-brown">(optional if you picked a look)</span></label>
     <textarea id="stInstr" maxlength="400" rows="3" placeholder="Add a red scarf and make the background a snowy forest" class="${stField}">${escH(ST.instr)}</textarea>
-    <button type="button" data-st="run" class="btn-primary mt-5" ${ST.busy?'disabled':''}>Apply changes</button>`;
+    <button type="button" data-st="run" class="btn-primary mt-5 disabled:opacity-50 disabled:cursor-not-allowed" ${ST.busy||!stCanRun()?'disabled':''}>Apply changes</button><p class="text-xs text-muted-brown mt-2 ${stCanRun()?'hidden':''}" data-runhint>Add a photo and pick a look or describe a change to enable this button.</p>`;
   }
   const steps=['Sending your request','Creating your image','Adding the finishing details'];
   const r=ST.res;
   let out;
   if(ST.busy)out=`<div class="rounded-md bg-secondary/60 border-2 border-ink/10 flex flex-col items-center justify-center text-center p-6 min-h-[260px] sm:min-h-[340px]" role="status" aria-live="polite"><p class="font-bold" id="stMsg">${steps[ST.step%3]}</p><div class="w-full max-w-[240px] h-2 rounded-full bg-ink/10 mt-4 overflow-hidden"><div id="stBar" class="h-full bg-gold rounded-full" style="width:2%;transition:width 1s linear"></div></div><p class="mt-2 font-display font-bold text-lg" id="stPct">0%</p><p class="text-xs text-muted-brown mt-1">This usually takes 10 to 60 seconds. Please keep this window open.</p></div>`;
   else if(ST.err)out=`<div class="rounded-md border-2 border-coral/60 bg-coral/5 flex flex-col items-center justify-center text-center p-6 min-h-[260px] sm:min-h-[340px]" role="alert"><p class="font-bold text-[#B33A2B]">That did not work</p><p class="text-sm mt-1">${escH(ST.err)}</p><p class="text-xs text-muted-brown mt-2">Your text and photo are still here.</p><button type="button" data-st="run" class="mt-4 h-11 px-6 rounded-md border-2 border-ink font-bold hover:bg-gold/30">Try again</button></div>`;
-  else if(r)out=`<img src="${r.url}" alt="Your generated puzzle image" class="w-full rounded-md border-2 border-ink/20"><div class="mt-3 grid gap-2"><button type="button" data-st="use" class="btn-primary">Continue to customize</button><div class="grid grid-cols-2 gap-2"><button type="button" data-st="again" class="min-h-[44px] rounded-md border-2 border-ink/25 text-sm font-semibold hover:border-ink hover:bg-gold/20">Edit this image</button><button type="button" data-st="up" class="min-h-[44px] rounded-md border-2 border-ink/25 text-sm font-semibold hover:border-ink hover:bg-gold/20">Prepare for print</button></div><p class="text-xs text-muted-brown">Preparing for print increases the resolution for a sharper puzzle. Choose size, box and border in the next step.</p></div>`;
+  else if(r)out=`<img src="${r.url}" alt="Your generated puzzle image" class="w-full rounded-md border-2 border-ink/20"><div class="mt-3 grid gap-2"><button type="button" data-st="use" class="btn-primary">Continue to customize</button><button type="button" data-st="again" class="min-h-[44px] rounded-md border-2 border-ink/25 text-sm font-semibold hover:border-ink hover:bg-gold/20">Edit this image</button><p class="text-xs text-muted-brown">We automatically prepare your image in full print resolution after you order. Choose a size in the next step.</p></div>`;
   else out=`<div class="rounded-md border-2 border-dashed border-ink/20 flex flex-col items-center justify-center text-center p-6 min-h-[260px] sm:min-h-[340px] text-sm text-muted-brown"><p class="font-bold text-ink mb-1">${create?'Your image will appear here':'Your edited photo will appear here'}</p><p>${create?'Describe what you want and press Create image.':'Add a photo, choose a look or describe a change, then press Apply changes.'}</p><p class="mt-2">Previewing is free.</p></div>`;
   return `<div role="dialog" aria-modal="true" aria-labelledby="stTitle" data-stwrap class="bg-paper w-full max-w-4xl max-h-[94vh] overflow-auto rounded-t-2xl sm:rounded-lg relative p-4 sm:p-6 border-[3px] border-ink">
    <button type="button" data-act="closemodal" aria-label="Close Studio" class="absolute top-2 right-2 w-11 h-11 rounded-full hover:bg-black/5 flex items-center justify-center">${ic('x')}</button>
    <div class="flex items-center gap-2.5 pr-10">${markSvg(30)}<h2 id="stTitle" class="font-display font-bold text-2xl leading-none">DreamyPuzzles <span class="text-muted-brown">Studio</span></h2></div>
    <p class="text-sm text-muted-brown mt-1 mb-4">Make a brand-new image from a description, or upload a photo and change it with simple instructions.${demo?' <b class="text-coral">Demo mode: sample results.</b>':(ST.left!=null?' '+ST.left+' left today.':'')}</p>
    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-5">${modeBtn('create','Create from a description','Make a completely new image from words')}${modeBtn('edit','Upload and edit a photo','Transform your own photo with instructions')}</div>
-   <div class="grid md:grid-cols-2 gap-6"><div>${form}<p id="stErr" class="sr-only" aria-live="polite"></p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">One quick step: tick the box below to confirm you are human. We start right after.</p><div id="tsBox" class="mt-2"></div><p class="text-xs text-muted-brown mt-4">Uploaded photos are sent to our image partner to create your result. Results are stored temporarily and deleted automatically. See our <a href="/privacy" class="underline">Privacy Policy</a>.</p></div><div>${out}</div></div></div>`;
+   <div class="grid md:grid-cols-2 gap-6"><div>${form}<p id="stErr" class="sr-only" aria-live="polite"></p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">Checking that you are human… this takes a moment. If a box appears below, tick it and we start right after.</p><div id="tsBox" class="mt-2"></div><p class="text-xs text-muted-brown mt-4">Uploaded photos are sent to our image partner to create your result. Results are stored temporarily and deleted automatically. See our <a href="/privacy" class="underline">Privacy Policy</a>.</p></div><div>${out}</div></div></div>`;
 }
 function stRender(){const w=document.querySelector('[data-stwrap]');if(!w)return;const sc=w.scrollTop;const fl=document.activeElement&&document.activeElement.id;w.parentElement.innerHTML=studioHTML();const n=document.querySelector('[data-stwrap]');if(n)n.scrollTop=sc;if(fl&&document.getElementById(fl))document.getElementById(fl).focus()}
 function openStudio(styleId,mode){if(mode==='create'||mode==='edit')ST.mode=mode;ST.style=styleId||null;ST.res=null;ST.busy=false;ST.err='';modal(studioHTML(),'z-[85] !items-end sm:!items-center !p-0 sm:!p-4');setTimeout(()=>document.querySelector('[data-stwrap] textarea')?.focus(),50)}
@@ -1132,7 +1162,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-st]');if(!t)return;const a=t.dataset.st;
   if(a==='open')openStudio(t.dataset.style,t.dataset.mode);
   else if(a==='mode'){ST.mode=t.dataset.mode;ST.err='';stRender()}
-  else if(a==='example'){ST.prompt=t.dataset.text;stRender();document.getElementById('stPrompt')?.focus()}
+  else if(a==='example'){ST.prompt=t.dataset.text;stRender();document.getElementById('stPrompt')?.focus({preventScroll:true});document.querySelector('[data-st="run"]')?.scrollIntoView({block:'nearest',behavior:'smooth'})}
   else if(a==='look'){ST.look=ST.look===t.dataset.look?null:t.dataset.look;stRender()}
   else if(a==='run')stRun();
   else if(a==='up')stUpscale();
@@ -1142,6 +1172,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   if(e.target.id==='stPrompt')ST.prompt=e.target.value;
   if(e.target.id==='stInstr')ST.instr=e.target.value;
+  if(e.target.id==='stPrompt'||e.target.id==='stInstr'){const b=document.querySelector('[data-st="run"]'),h=document.querySelector('[data-runhint]');if(b&&!ST.busy)b.disabled=!stCanRun();if(h)h.classList.toggle('hidden',stCanRun())}
 });
 document.addEventListener('change',async e=>{
   if(e.target.name==='stAsp')ST.aspect=e.target.value;
@@ -1157,7 +1188,7 @@ const POLICY_UPDATED='December 7, 2026';
 const POLICIES={
  privacy:{title:'Privacy Policy',desc:'How DreamyPuzzles collects, uses and protects your photos, AI-generated images and order information.',sections:[
   ['Who we are',['DreamyPuzzles ("we", "us") runs dreamypuzzles.com, where you can design custom jigsaw puzzles from your photos or from AI-generated images. You can reach us at <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>.','DreamyPuzzles is a trade name of an independent sole proprietor based in Israel. For legal notices write to <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>.']],
-  ['What we collect',['<b>Images and text you provide.</b> Photos you upload, the text you type into the AI Studio, and the images generated or edited from them.','<b>Order information</b> (when ordering is available): your name, email, shipping address, phone number if a carrier needs it, and what you ordered.','<b>Payment information.</b> Payments are handled by a payment provider; we do not store card numbers. Whop','<b>Technical information.</b> Our hosting and security providers receive your IP address, browser and device details and request logs when you use the site. To limit abuse we keep a salted, hashed form of your IP address to count daily usage; we do not use it to identify you.','<b>Messages</b> you send us by email.']],
+  ['What we collect',['<b>Images and text you provide.</b> Photos you upload, the text you type into the AI Studio, and the images generated or edited from them.','<b>Order information</b> (when ordering is available): your name, email, shipping address, phone number if a carrier needs it, and what you ordered.','<b>Payment information.</b> Payments are handled by our payment provider, Whop; we do not store card numbers.','<b>Technical information.</b> Our hosting and security providers receive your IP address, browser and device details and request logs when you use the site. To limit abuse we keep a salted, hashed form of your IP address to count daily usage; we do not use it to identify you.','<b>Messages</b> you send us by email.']],
   ['How we use it',['To show you previews, create and edit images, produce and deliver your order, process payments, answer support requests, prevent fraud and abuse, keep the site secure, and meet legal obligations. We do not currently run advertising or analytics tools on the site.']],
   ['AI processing',['When you use the AI Studio, the photo and text you submit are sent to our image-generation partner, Bria AI, to create, edit or enlarge an image. The result is stored temporarily on our hosting provider so you can view it and continue to customize your puzzle; these temporary results are currently deleted automatically after 7 days.','We do not use your photos or generated images to train AI models ourselves. Bria processes the images to return the result; please see Bria\'s own terms and privacy policy for how it handles data on its side.']],
   ['Photos of children and other people',['If you upload a photo of a person, you confirm that you have the right to use it and, where required, that person\'s consent (or that of their parent or guardian). We do not knowingly collect personal information directly from children, and the site is not intended for children under 18.']],
@@ -1213,7 +1244,7 @@ const POLICIES={
  cookies:{title:'Cookie Policy',desc:'The cookies and browser storage DreamyPuzzles uses, and the third-party services that may set them.',sections:[
   ['What this policy covers',['This policy explains the cookies and similar browser storage used on dreamypuzzles.com.']],
   ['What we use',['<b>Local storage.</b> Your puzzles and cart are kept in your browser\'s local storage for up to 7 days so they survive page changes and closing the tab. This storage is essential for the site to work.','We do not currently use advertising or analytics cookies. If we add them, we will update this page and ask for consent where the law requires it.']],
-  ['Third-party services',['<b>Cloudflare Turnstile</b> is used in the AI Studio to tell humans from bots. It may set cookies or read browser signals for that purpose.','<b>Google Fonts</b> loads our typefaces from Google\'s servers, which means your IP address is sent to Google when the page loads. ','When payments are enabled, our payment provider may set its own cookies. Whop']],
+  ['Third-party services',['<b>Cloudflare Turnstile</b> is used in the AI Studio to tell humans from bots. It may set cookies or read browser signals for that purpose.','<b>Google Fonts</b> loads our typefaces from Google\'s servers, which means your IP address is sent to Google when the page loads. ','When payments are enabled, our payment provider, Whop, may set its own cookies.']],
   ['Managing cookies',['You can block or delete cookies and site storage in your browser settings. Blocking essential storage may stop parts of the site, such as the cart, from working.']],
   ['Contact',['<a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a>']]]},
 };

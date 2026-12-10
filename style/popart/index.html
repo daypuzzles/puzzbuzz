@@ -971,7 +971,7 @@ document.addEventListener('click',e=>{
   else if(a==='stylego'&&S.pend?.result){startGen(S.pend.styleId,S.pend.result)}
   else if(a==='styleretry'&&S.pend){applyStyle(S.pend.styleId,S.pend.photo)}
   else if(a==='styleorig'&&S.pend){startGen(S.pend.styleId,S.pend.photo)}
-  else if(a==='sample'){startGen(t.dataset.style,sampleDataURL(t.dataset.style),true)}
+  else if(a==='sample'){const sid=t.dataset.style;startGen(sid,REAL.has(sid)?'/assets/'+sid+'-p.webp':sampleDataURL(sid),true)}
   else if(a==='addcart'){const pid=S.route.split('/')[2],pp=S.portraits.find(x=>x.id===pid);
     if(pp&&pp.sample){toast('This sample can’t be ordered. Upload your own photo to order this puzzle.');return}
     const c=S.cfg,o=opt(c.opt),same=S.cart.find(x=>x.pid===pid&&x.opt===c.opt&&x.orient===c.orient&&x.box===c.box&&x.edge===c.edge&&x.variant===c.variant);

@@ -56,7 +56,12 @@ section[id]{scroll-margin-top:4.5rem}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 body{background:#FFF6E5;color:#1B1B3A;font-family:'Nunito',ui-rounded,sans-serif;overflow-x:hidden}
 @supports (overflow:clip){body{overflow-x:clip}}
-@media(max-width:639px){.chip.chip-hero{display:none!important}}
+@media(max-width:639px){.chip.chip-hero{display:none!important}
+.btn-primary:not(.\!h-10){border-radius:12px!important;height:3.125rem!important;min-height:3.125rem!important}
+.btn-primary.\!h-10{border-radius:12px!important}
+.sec-btn{border-radius:12px;border-width:2.5px;height:3.125rem;box-shadow:3px 3px 0 #1B1B3A}
+.pz-btn{height:3.125rem!important;padding:0 1.5rem!important;border-radius:12px!important;border:2.5px solid #1B1B3A;background:#FFB703;box-shadow:3px 3px 0 #1B1B3A}
+.pz-btn .pz-pieces{display:none}}
 .btn-primary{border:2.5px solid #1B1B3A;box-shadow:3px 3px 0 #1B1B3A!important;border-radius:4px!important;position:relative;display:flex;min-height:3rem;height:3rem;width:100%;align-items:center;justify-content:center;gap:.5rem;overflow:hidden;border-radius:var(--radius);background:#FFB703;padding:0 1.5rem;font-size:.875rem;line-height:1.25rem;font-weight:600;letter-spacing:.02em;color:#1F1A14;transition:all .2s cubic-bezier(.4,0,.2,1);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 .btn-primary:not(:disabled):hover{background:#FFC629}
 .btn-primary:not(:disabled):active{transform:scale(.98)}
@@ -500,9 +505,9 @@ function viewHome(){
   const IDEA_TXT='A corgi astronaut floating in space';
   const freePanel=`<div class="max-w-3xl mx-auto"><div id="fsDemo" class="card3 bg-white p-4 sm:p-6 grid sm:grid-cols-[1fr_.8fr] gap-5 items-center" aria-label="Animated example: describe any idea and get a puzzle picture">
     <div class="space-y-3"><div id="fsCard" class="rounded-xl border-[3px] border-ink p-3 flex items-center gap-3 transition-all" style="background:#FFF6E5"><span class="w-10 h-10 rounded-full bg-gold border-2 border-ink flex items-center justify-center text-xl" aria-hidden="true">✦</span><span class="font-display font-bold text-lg">My own idea</span></div>
-     <div id="fsBox" class="rounded-xl border-[3px] border-ink p-3 min-h-[5.5rem] opacity-30 transition-opacity bg-white"><p class="text-xs font-bold uppercase tracking-wider opacity-60 mb-1">Describe your picture</p><p id="fsTxt" class="font-semibold text-lg leading-snug" data-full="${IDEA_TXT}"></p></div>
-     <p id="fsStat" class="text-sm font-bold opacity-0 transition-opacity" role="status">Creating your picture…</p></div>
-    <div class="relative mx-auto w-[min(60vw,240px)] aspect-[3/4] border-[3px] border-ink overflow-hidden" style="background:#F3EDE2"><div id="fsRes" class="absolute inset-0 opacity-0 transition-opacity duration-700">${pimg('corgispace')}</div><div id="fsPh" class="absolute inset-0 flex items-center justify-center text-sm font-bold opacity-50 text-center px-4">Your picture appears here</div></div></div>
+     <div id="fsBox" class="rounded-xl border-[3px] border-ink p-3 min-h-[5.5rem] opacity-30 transition-opacity bg-white"><p class="text-xs font-bold uppercase tracking-wider opacity-60 mb-1">Describe your puzzle</p><p id="fsTxt" class="font-semibold text-lg leading-snug" data-full="${IDEA_TXT}"></p></div>
+     <p id="fsStat" class="text-sm font-bold opacity-0 transition-opacity" role="status">Creating your puzzle…</p></div>
+    <div class="relative mx-auto w-[min(60vw,240px)] aspect-[3/4]"><div id="fsPh" class="absolute inset-0 flex items-center justify-center text-sm font-bold opacity-50 text-center px-4 border-[3px] border-ink" style="background:#F3EDE2">Your puzzle appears here</div><div id="fsRes" class="absolute inset-0 opacity-0 transition-opacity duration-700">${puzzleHTML(pimg('corgispace'),{orient:'portrait',pc:252,box:'black',edge:1,cap:14,emb:true,cls:'h-full w-full'})}</div></div></div>
    <p class="text-center font-semibold opacity-75 mt-4">Anything you can describe becomes a puzzle.</p><div class="text-center mt-4"><a href="/create" class="btn-primary !w-auto px-8 inline-flex">Try your own idea</a></div></div>`;
   const shelfPanel=(g)=>g==='free'?freePanel:`<div class="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-8">${STYLES.filter(x=>x.group===g).slice(0,4).map(shelfCard).join('')}</div>`;
   const shelfSecs=`<div role="group" aria-label="Style categories" class="flex flex-wrap justify-center gap-2 mb-8">${shelfTabs.map((t,k)=>`<button type="button" data-stab="${t[0]}" aria-pressed="${k===0}" class="cchip">${t[1]}</button>`).join('')}</div>${shelfTabs.map((t,k)=>`<div data-spanel="${t[0]}" class="${k?'hidden':''}">${shelfPanel(t[0])}</div>`).join('')}`;
@@ -518,7 +523,7 @@ function viewHome(){
         <span class="chip chip-hero mb-6">Custom jigsaw puzzles</span>
         <h1 class="font-bold leading-[.95] tracking-tight text-[2.7rem] sm:text-6xl xl:text-[5.2rem]">Turn <span class="hl">any photo</span> into a <span class="inline-block bg-ink text-gold px-3">puzzle</span></h1>
         <p class="mt-6 text-lg sm:text-xl max-w-xl mx-auto lg:mx-0 font-semibold opacity-80">Your photos, memories or imagination – printed as real jigsaw puzzles from 30 to 1,014 pieces. Preview yours free in seconds.</p>
-        <div class="mt-10 flex flex-col sm:flex-row flex-wrap gap-5 sm:gap-8 justify-center lg:justify-start items-stretch sm:items-center">${pzBtn('Create Your Puzzle','/create','one')}<a href="#how-it-works" data-scroll class="h-14 px-7 inline-flex items-center justify-center border-[3px] border-ink font-bold bg-white hover:bg-gold/30 transition-colors">See how it works</a></div>
+        <div class="mt-10 flex flex-col sm:flex-row flex-wrap gap-5 sm:gap-8 justify-center lg:justify-start items-stretch sm:items-center">${pzBtn('Create Your Puzzle','/create','one')}<a href="#how-it-works" data-scroll class="sec-btn h-14 px-7 inline-flex items-center justify-center border-[3px] border-ink font-bold bg-white hover:bg-gold/30 transition-colors">See how it works</a></div>
         ${trustRow('mt-8 justify-center lg:justify-start')}
       </div>
       <div class="relative mx-auto w-[min(80vw,390px)] mt-4 lg:mt-0">
@@ -580,10 +585,10 @@ function cwHTML(){
     const back=`<button type="button" data-cw="back" class="inline-flex items-center gap-1 min-h-[44px] pr-3 font-bold underline underline-offset-4">${ic('left','w-4 h-4')}Back</button>`;
     if(w.mode==='idea'){
       const v=w.prompt;
-      body=`<div class="flex items-center justify-between">${back}</div><h2 id="cwH" tabindex="-1" class="font-display font-bold text-xl sm:text-2xl">Describe your picture</h2>
-      <label for="cwPrompt" class="sr-only">Describe your picture</label><textarea id="cwPrompt" maxlength="150" rows="3" class="mt-3 w-full border-[3px] border-ink bg-white p-3 text-base" placeholder="Type your idea here…">${escH(v)}</textarea>
+      body=`<div class="flex items-center justify-between">${back}</div><h2 id="cwH" tabindex="-1" class="font-display font-bold text-xl sm:text-2xl">Describe your puzzle</h2>
+      <label for="cwPrompt" class="sr-only">Describe your puzzle</label><textarea id="cwPrompt" maxlength="150" rows="3" class="mt-3 w-full border-[3px] border-ink bg-white p-3 text-base" placeholder="Type your idea here…">${escH(v)}</textarea>
       <div class="flex flex-wrap gap-2 mt-3">${IDEAS.map(x=>`<button type="button" data-cw="ex" data-v="${escH(x)}" class="rounded-full border-2 border-ink bg-white px-3.5 py-2 text-sm font-bold hover:bg-gold/30">${escH(x)}</button>`).join('')}</div>
-      <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${v.trim().length<3?'disabled':''}>Create my picture</button></div>`;
+      <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${v.trim().length<3?'disabled':''}>Create my puzzle</button></div>`;
     }else{
       const cats=CW_CATS(),list=STYLES.filter(x=>x.group===w.cat);
       body=`<div class="flex items-center justify-between gap-3">${back}<span class="w-10 aspect-[3/4] overflow-hidden border-2 border-ink shrink-0"><img src="${w.photo}" alt="Your photo" class="w-full h-full object-cover"></span></div>
@@ -1234,7 +1239,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-cw]');if(!t)return;const a=t.dataset.cw,v=t.dataset.v,live=m=>{const l=document.getElementById('cLive');if(l)l.textContent=m};
   if(a==='photo'){document.getElementById('cfile').click()}
-  else if(a==='idea'){CW.mode='idea';CW.step=2;cwRender(true);live('Step 2 of 2. Describe your picture.')}
+  else if(a==='idea'){CW.mode='idea';CW.step=2;cwRender(true);live('Step 2 of 2. Describe your puzzle.')}
   else if(a==='next'){CW.step=2;cwRender(true)}
   else if(a==='back'){CW.step=1;cwRender(true);live('Step 1 of 2.')}
   else if(a==='cat'){CW.cat=v;cwRender();document.querySelector('[data-cw="cat"][aria-pressed="true"]')?.focus()}

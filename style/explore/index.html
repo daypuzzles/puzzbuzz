@@ -800,6 +800,7 @@ async function doCheckout(btn){
 }
 function route(){
   const r=curPath(), anchor=location.hash.slice(1); const changed=S.route!==r; S.route=r;
+  if(changed){S.cartOpen=false;S.drawer=false;const ov=document.getElementById('overlays');if(ov)ov.innerHTML='';document.body.style.overflow=''}
   const app=$('#app'), parts=r.split('/');
   let html='';
   clearTimeout(popTimer);
@@ -986,6 +987,8 @@ function refreshChrome(){ // re-render nav badge without full re-render
   const nv=document.getElementById('nav'); if(!nv)return; const home=S.route==='/'||!S.route; const tmp=document.createElement('div');tmp.innerHTML=nav(home);nv.replaceWith(tmp.firstElementChild);
 }
 function setOverlay(html){$('#overlays').innerHTML=html}
+window.addEventListener('pageshow',()=>{if(!S.cartOpen&&!document.querySelector('[data-modal]'))document.body.style.overflow=''});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.cartOpen&&!document.querySelector('[data-modal]'))document.body.style.overflow=''});
 
 /* ---------- Events ---------- */
 document.addEventListener('click',e=>{

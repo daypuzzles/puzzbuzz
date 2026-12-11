@@ -1,10 +1,12 @@
 // Server-side price calculation. The browser's prices are never trusted.
-// Must match index.html: retail = round(cost * MARKUP) - 0.01, coupon = pct of subtotal rounded to cents.
+// Must match index.html: retail = round(cost * MARKUP) - 0.01 + PRICE_UP, coupon = pct of subtotal rounded to cents.
 import PRINT from './print_map.json';
 
 export const MARKUP = 3;
 export const COUPONS = { CHRISTMAS20: { pct: 20, label: 'Christmas Sale', until: Date.parse('2026-12-26T00:00:00Z') } };
-export const retail = cost => Math.round(cost * MARKUP) - 0.01;
+export const PRICE_UP = 10, TIN_ADD = 5; // every puzzle +$10; metal tin = flat +$5 (tin variants: cost = base cost + TIN_ADD/MARKUP)
+export const retail = cost => Math.round((Math.round(cost * MARKUP) - 0.01 + PRICE_UP) * 100) / 100;
+const TIN_BASE = { t30: 'k30', t110: 'p110', t252: 'p252', t500: 'c500' };
 const cents = n => Math.round(n * 100);
 
 export function priceCart(items, couponCode, now = Date.now()) {
@@ -18,7 +20,7 @@ export function priceCart(items, couponCode, now = Date.now()) {
     if (!orient) return { error: 'This puzzle is not made in that orientation.' };
     const qty = Number.isInteger(it.qty) && it.qty >= 1 && it.qty <= 10 ? it.qty : null;
     if (!qty) return { error: 'Invalid quantity.' };
-    const unit = retail(spec.cost);
+    const unit = TIN_BASE[it.opt] ? Math.round((retail(PRINT[TIN_BASE[it.opt]].cost) + TIN_ADD) * 100) / 100 : retail(spec.cost);
     sub += cents(unit) * qty;
     lines.push({ opt: it.opt, orient, qty, unit });
   }

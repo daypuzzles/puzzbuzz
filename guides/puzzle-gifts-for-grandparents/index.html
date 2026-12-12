@@ -72,6 +72,7 @@ th,td{border:2px solid #1B1B3A;padding:9px 12px;text-align:left;vertical-align:t
 footer{border-top:3px solid #1B1B3A;margin-top:30px;padding:18px 20px;font-size:14px}
 footer .in{max-width:1080px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between}
 footer nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700}footer a{color:#1B1B3A}
+.cc{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:12px;max-width:640px;background:#fff;border:3px solid #1B1B3A;border-radius:14px;box-shadow:5px 5px 0 #1B1B3A;padding:14px 16px;font-size:15px;line-height:1.5}.cc p{margin:0 0 10px}.cc button{font:700 15px Fredoka,Nunito,sans-serif;border:3px solid #1B1B3A;border-radius:10px;padding:8px 16px;margin-right:8px;background:#fff;cursor:pointer;color:#1B1B3A}.cc button[data-a="1"]{background:#FFB703}
 .note{font-size:14px;opacity:.8;border-top:2px dashed #1B1B3A;padding-top:12px;margin-top:26px}
 </style>
 </head>
@@ -105,4 +106,15 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700}footer a{col
 </main>
 <footer><div class="in"><span><a href="/" style="font-weight:800">DreamyPuzzles</a> · Custom photo jigsaw puzzles · <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a></span>
 <nav aria-label="Footer"><a href="/create">Create a puzzle</a><a href="/create-family">Family puzzles</a><a href="/support">Support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div></footer>
+<script>
+(function(){var K='pz_consent',st=null;try{var r=JSON.parse(localStorage.getItem(K)||'null');if(r&&r.v===1&&Date.now()-r.t<180*864e5)st=r}catch(e){}
+if(!st&&navigator.globalPrivacyControl){st={v:1,t:Date.now(),analytics:false,marketing:false,gpc:true};try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+function clarity(){(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,'clarity','script','zs0wdp9il9');window.clarity('consentv2',{ad_Storage:'denied',analytics_Storage:'granted'})}
+if(st&&st.analytics){clarity();return}
+if(st)return;
+var b=document.createElement('div');b.setAttribute('role','dialog');b.setAttribute('aria-label','Privacy choices');b.className='cc';
+b.innerHTML='<p><b>Your privacy choices.</b> We would like to use analytics (Microsoft Clarity) to see how this site is used. It stays off unless you accept. <a href="/cookies">Cookie Policy</a></p><div><button type="button" data-a="0">Reject all</button><button type="button" data-a="1">Accept all</button></div>';
+b.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(a===null)return;var on=a==='1';try{localStorage.setItem(K,JSON.stringify({v:1,t:Date.now(),analytics:on,marketing:false}))}catch(x){}b.remove();if(on)clarity()});
+document.body.appendChild(b)})();
+</script>
 </body></html>

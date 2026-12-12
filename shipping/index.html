@@ -401,10 +401,13 @@ if(new Date()<new Date('2026-12-26T00:00:00')&&!S.coupon&&!store.get('pz_kx')){s
 const couponOK=()=>{const k=COUPONS[S.coupon];return k&&k.valid()?k:null};
 const cartMath=()=>{const sub=S.cart.reduce((a,x)=>a+x.qty*x.price,0),k=couponOK(),disc=k?Math.round(sub*k.pct)/100:0;return{sub,disc,total:Math.round((sub-disc)*100)/100,k}};
 const applyXmas=quiet=>{if(!SEASONAL||couponOK())return;store.del('pz_kx');setCoupon('CHRISTMAS20');if(!quiet)toast('Christmas Sale: 20% off is applied to your cart')};
-const opt=id=>OPTIONS.find(o=>o.id===id);
+const opt=id=>OPTIONS.find(o=>o.id===id)||OPTIONS.find(o=>o.id==='p252'); // retired option ids (saved in older sessions) fall back instead of crashing
 /* Metal tin = Printify's tin product at the same piece count (landscape only). base option -> tin option */
 const TINMAP={k30:'t30',p110:'t110',p252:'t252',c500:'t500'}, TINBASE=Object.fromEntries(Object.entries(TINMAP).map(([a,b])=>[b,a]));
 OPTIONS.forEach(o=>{if(TINBASE[o.id])o.cost=opt(TINBASE[o.id]).cost+TIN_ADD[o.id]/MARKUP});
+/* Clean up data saved by older versions: retired sizes would otherwise break My Puzzles / the cart. */
+S.portraits.forEach(p=>{if(p.cfg&&!OPTIONS.some(o=>o.id===p.cfg.opt))delete p.cfg});
+S.cart=S.cart.filter(it=>OPTIONS.some(o=>o.id===it.opt));
 /* Live Printify availability (worker refreshes it every 5 min). Unknown/failed = everything available, so a lookup problem never blocks a sale. */
 const AV={off:{},ok:false,at:0};
 const isOff=(id,orient)=>{const o=AV.off[id];return !!(o&&o.includes(geo(id,orient).orient))};

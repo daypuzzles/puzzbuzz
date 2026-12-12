@@ -350,8 +350,14 @@ function motifArt(style,{w=300,h=400,variant=0}={}){
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" class="block w-full h-full"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p.bg1}"/><stop offset="1" stop-color="${p.bg2}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#${id})"/>${style.xmas?snowSvg(30,variant):`<g opacity=".12" fill="#fff">${[...Array(8)].map((_,i)=>`<circle cx="${(i*47+13)%w}" cy="${(i*83+20)%h}" r="${14+i*3}"/>`).join('')}</g>`}<g transform="translate(${tx} ${ty}) scale(${s})">${MOTIFS[style.motif](p)}${style.hat?HAT:''}</g>${style.xmas?`<path d="M0 ${h-18}q${w/8} -20 ${w/4} 0t${w/4} 0 ${w/4} 0 ${w/4} 0V${h}H0z" fill="#fff" opacity=".9"/>`:''}</svg>`;
 }
 // User's own photo, styled
-function photoArt(portrait,{w=300,h=400,variant=0}={}){
+/* Photo position: fx/fy (0-1) = where inside the spare image area the crop sits, z (1-2) = zoom. The server prints exactly this crop. */
+const NAT={};
+function natOf(u){if(NAT[u])return NAT[u];if(NAT[u]===undefined){NAT[u]=0;const im=new Image();im.onload=()=>{NAT[u]={w:im.naturalWidth,h:im.naturalHeight};if(/^\/editor/.test(S.route)&&document.getElementById('canvas'))drawCanvas()};im.src=u}return null}
+function placeImg(nat,W,H,fx,fy,z){const sc=Math.max(W/nat.w,H/nat.h)*z,w=nat.w*sc,h=nat.h*sc;return {x:-(w-W)*fx,y:-(h-H)*fy,w,h}}
+function photoArt(portrait,{w=300,h=400,variant=0,pos}={}){
   const img=variant===1&&portrait.alt?portrait.alt:portrait.photo;
+  const nat=pos&&natOf(img);
+  if(nat){const q=placeImg(nat,w,h,pos.fx,pos.fy,pos.z);return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" class="block w-full h-full" data-pan-svg><image href="${img}" x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" preserveAspectRatio="none"/></svg>`}
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" class="block w-full h-full"><image href="${img}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></svg>`;
 }
 const vName=(p,v)=>!p||!p.alt?'':(v===1?'Your original photo':(p.styleId==='edit'?'Your edited photo':((STYLES.find(x=>x.id===p.styleId)||{name:'Styled'}).name+' look')));
@@ -387,7 +393,7 @@ const store={get(k){try{const r=JSON.parse(localStorage.getItem(k)||'null');if(r
   set(k,v){localStorage.setItem(k,JSON.stringify({t:Date.now(),v}))},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const S = {
   route:'', portraits:(store.get('pz_p')||[]).filter(p=>!p.generating&&Date.now()-(p.created||0)<KEEP), cart:store.get('pz_c')||[],
-  cfg:{opt:'p252',orient:'portrait',box:'black',edge:1,variant:0}, sheet:null, lastScroll:0, drawer:false, cartOpen:false, popupShown:false,
+  cfg:{opt:'p252',orient:'portrait',box:'black',edge:1,variant:0,fx:.5,fy:.5,z:1}, sheet:null, lastScroll:0, drawer:false, cartOpen:false, popupShown:false,
 };
 const save=()=>{try{store.set('pz_p',S.portraits);store.set('pz_c',S.cart)}catch(e){toast('Storage full – photo kept in this tab only')}};
 const $=s=>document.querySelector(s);
@@ -690,12 +696,18 @@ function viewEditor(id){
    ${[['size','Size','sizeI'],['room','Preview','room']].map(t=>`<button data-sheet="${t[0]}" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-semibold hover:text-gold ${S.sheet===t[0]?'text-gold':''}">${ic(t[2])}${t[1]}</button>`).join('')}</div></div>
   <div id="sheet"></div></div>`;
 }
+const posOf=c=>({fx:c.fx==null?.5:c.fx,fy:c.fy==null?.5:c.fy,z:c.z||1});
+function posBar(){
+  if(document.getElementById('posBar')||!document.getElementById('canvas'))return;
+  document.getElementById('canvas').insertAdjacentHTML('afterend',`<div id="posBar" class="mx-auto mt-3 flex max-w-sm flex-col items-center gap-1.5 px-4 text-center"><p class="text-xs font-semibold text-muted-brown">Drag the photo to choose what shows. Zoom if you like.</p><div class="flex w-full items-center gap-3"><label for="zoomR" class="text-xs font-bold">Zoom</label><input id="zoomR" type="range" min="100" max="200" step="5" value="100" class="flex-1 accent-[#FFB703]" aria-label="Zoom photo"><button type="button" data-act="posreset" class="text-xs font-bold underline">Reset</button></div></div>`);
+}
 function drawCanvas(){
+  posBar();{const zr=document.getElementById('zoomR');if(zr&&document.activeElement!==zr)zr.value=Math.round((S.cfg.z||1)*100)}
   const p=S.portraits.find(x=>x.id===S.route.split('/')[2]); if(!p)return; const c=S.cfg,o=opt(c.opt),D=geo(o.id,c.orient),vs=p.alt?[0,1]:[0];
   if(!vs.includes(c.variant))c.variant=0;
   const pn=$('#pickNote');if(pn){pn.classList.toggle('hidden',!p.alt);pn.textContent=S.chosen?'Great choice. You can add it to your cart.':'Choose one to continue: tap the puzzle you want to print.';pn.className=(p.alt?'':'hidden ')+'mx-4 mt-3 rounded-md px-3 py-2 text-center text-sm font-bold '+(S.chosen?'bg-green-600/15 text-green-800':'bg-gold/40 text-ink')}
   $('#canvas').innerHTML=vs.map(v=>`<div class="snap-center shrink-0 w-[74vw] max-w-[480px] sm:w-96 flex flex-col items-center cursor-pointer" data-variant="${v}" role="${p.alt?'button':'group'}" tabindex="${p.alt?0:-1}" aria-pressed="${p.alt?String(S.chosen&&c.variant===v):'false'}">
-    <div class="w-full transition ${(!p.alt||S.chosen)&&c.variant!==v?'opacity-60 scale-95':''} ${S.chosen&&c.variant===v?'drop-shadow-xl':''}">${puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:v}),{orient:D.orient,ar:D.ar,pc:o.pc,box:c.box,edge:c.edge,cap:o.pc>300?26:20,emb:(!p.alt||S.chosen)&&c.variant===v})}</div>
+    <div class="w-full transition ${(!p.alt||S.chosen)&&c.variant!==v?'opacity-60 scale-95':''} ${S.chosen&&c.variant===v?'drop-shadow-xl':''}"><div data-pan="${v}" data-pw="${D.W}" data-ph="${D.H}" class="${!p.alt||S.chosen?'cursor-grab':''}" style="${!p.alt||S.chosen?'touch-action:none;':''}">${puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:v,pos:posOf(c)}),{orient:D.orient,ar:D.ar,pc:o.pc,box:c.box,edge:c.edge,cap:o.pc>300?26:20,emb:(!p.alt||S.chosen)&&c.variant===v})}</div></div>
     ${vName(p,v)?`<p class="text-sm font-bold mt-3 ${S.chosen&&c.variant===v?'text-ink':'text-muted-brown'}">${vName(p,v)}</p>`:''}<p class="text-[11px] text-muted-brown">${o.pc} pieces${o.chunky?' · big pieces, ages 3+':''}</p><p class="text-sm font-semibold">${saleHTML(retail(o.cost))}</p></div>`).join('');
   const n=S.cart.reduce((a,x)=>a+x.qty,0),bd=$('#cartBadge');if(bd){bd.textContent=n;bd.classList.toggle('hidden',!n);bd.classList.toggle('flex',!!n);bd.parentElement.setAttribute('aria-label','Open cart, '+n+(n===1?' item':' items'))}
   roll('#pillPrice',money(sale(price())));
@@ -739,7 +751,7 @@ function roomHTML(art,flat='',photo='',boxId='black'){
 }
 function openRoom(){
   const p=S.portraits.find(x=>x.id===S.route.split('/')[2]),c=S.cfg,o=opt(c.opt);
-  const D=geo(o.id,c.orient),flat=photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:c.variant});
+  const D=geo(o.id,c.orient),flat=photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:c.variant,pos:posOf(c)});
   const art=puzzleHTML(flat,{orient:D.orient,ar:D.ar,pc:o.pc,box:'bare',edge:0,cap:14});
   const base=TINBASE[c.opt]||c.opt, hasTin=!!TINMAP[base], tinOff=hasTin&&isOff(TINMAP[base],c.orient), isTin=!!TINBASE[c.opt], baseBox=(PRODUCTS.find(x=>x.id===opt(base).prod)||{}).box||'black';
   const choice=(on,label,sub,act)=>`<button type="button" role="radio" aria-checked="${on}" ${act} class="text-left rounded-xl border-2 px-3 py-2.5 ${on?'border-gold bg-gold/15':'border-border/60'}"><span class="block text-sm font-bold">${label}${on?' ✓':''}</span><span class="block text-xs text-muted-brown">${sub}</span></button>`;
@@ -771,7 +783,7 @@ const viewLegal=()=>`${nav(false)}<div class="pt-24 max-w-3xl mx-auto px-4 pb-20
 function cartOverlay(){
   const M=cartMath();
   return `<div class="fixed inset-0 z-[90]"><div class="hidden md:block absolute inset-0 bg-black/40" data-act="cart" aria-hidden="true"></div><div class="absolute inset-y-0 right-0 w-full md:w-[440px] bg-white overflow-y-auto md:shadow-2xl" role="dialog" aria-label="Your cart"><div class="px-4"><div class="flex items-center justify-between py-5 border-b border-border/50"><div class="flex items-center gap-2 text-xl font-bold">${ic('cart')}Your Cart</div><button data-act="cart" class="h-10 px-4 rounded-full border border-border text-sm font-semibold hover:bg-secondary">← Continue Shopping</button></div>
-  ${S.cart.length?`<div class="py-6 space-y-4">${S.cart.map((it,i)=>{const p=S.portraits.find(x=>x.id===it.pid),o=opt(it.opt),st=p&&STYLES.find(x=>x.id===p.styleId);return `<div class="flex gap-3 items-start border border-border/50 rounded-2xl p-3"><div class="w-16 shrink-0">${p?(()=>{const D=geo(it.opt,it.orient);return puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:it.variant}),{orient:D.orient,ar:D.ar,pc:o.pc,box:it.box,edge:it.edge,cap:5})})():''}</div><div class="flex-1 min-w-0"><p class="font-semibold leading-tight">${st?st.name:'Custom puzzle'}${vName(p,it.variant)?' · '+vName(p,it.variant):''}</p><p class="text-xs text-muted-brown mt-0.5">${o.pc}-piece ${o.type}</p><p class="text-xs text-muted-brown">${it.orient[0].toUpperCase()+it.orient.slice(1)} · ${BOXES.find(b=>b.id===it.box).name}</p>${(TINBASE[it.opt]||tinOK(it.opt,it.orient))&&!(p&&p.sample)?`<button type="button" data-ctin="${i}" class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border ${TINBASE[it.opt]?'border-gold bg-gold/15':'border-ink/30'} px-2.5 py-1 text-xs font-bold hover:bg-gold/20">${TINBASE[it.opt]?'Metal tin added ✓ · remove':'Add a gift-ready metal tin · +'+money(tinDelta(it.opt))}</button>`:''}${p&&p.sample?'<p class="text-xs font-bold text-[#B33A2B] mt-1">Sample preview, it can’t be ordered. Remove it or upload your photo.</p>':''}
+  ${S.cart.length?`<div class="py-6 space-y-4">${S.cart.map((it,i)=>{const p=S.portraits.find(x=>x.id===it.pid),o=opt(it.opt),st=p&&STYLES.find(x=>x.id===p.styleId);return `<div class="flex gap-3 items-start border border-border/50 rounded-2xl p-3"><div class="w-16 shrink-0">${p?(()=>{const D=geo(it.opt,it.orient);return puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:it.variant,pos:posOf(it)}),{orient:D.orient,ar:D.ar,pc:o.pc,box:it.box,edge:it.edge,cap:5})})():''}</div><div class="flex-1 min-w-0"><p class="font-semibold leading-tight">${st?st.name:'Custom puzzle'}${vName(p,it.variant)?' · '+vName(p,it.variant):''}</p><p class="text-xs text-muted-brown mt-0.5">${o.pc}-piece ${o.type}</p><p class="text-xs text-muted-brown">${it.orient[0].toUpperCase()+it.orient.slice(1)} · ${BOXES.find(b=>b.id===it.box).name}</p>${(TINBASE[it.opt]||tinOK(it.opt,it.orient))&&!(p&&p.sample)?`<button type="button" data-ctin="${i}" class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border ${TINBASE[it.opt]?'border-gold bg-gold/15':'border-ink/30'} px-2.5 py-1 text-xs font-bold hover:bg-gold/20">${TINBASE[it.opt]?'Metal tin added ✓ · remove':'Add a gift-ready metal tin · +'+money(tinDelta(it.opt))}</button>`:''}${p&&p.sample?'<p class="text-xs font-bold text-[#B33A2B] mt-1">Sample preview, it can’t be ordered. Remove it or upload your photo.</p>':''}
    <div class="mt-2 inline-flex items-center rounded-full border border-border"><button type="button" data-qm="${i}" aria-label="Decrease quantity" class="w-9 h-9 rounded-full hover:bg-secondary text-lg leading-none">−</button><span class="w-8 text-center text-sm font-semibold" aria-live="polite">${it.qty}</span><button type="button" data-qp="${i}" aria-label="Increase quantity" class="w-9 h-9 rounded-full hover:bg-secondary text-lg leading-none">+</button></div></div><div class="text-right shrink-0"><p class="font-semibold">${money(it.price*it.qty)}</p><button data-rm="${i}" class="text-xs text-muted-brown underline mt-1">Remove</button></div></div>`}).join('')}
    <div class="border-t pt-4 space-y-3">
     ${M.k?`<div class="flex items-center justify-between gap-3 rounded-xl bg-[#FFF4C7] border-2 border-ink/80 px-3 py-2"><p class="text-sm"><span class="font-black">${S.coupon}</span> · ${M.k.label}, ${M.k.pct}% off</p><button data-act="couponrm" class="text-xs underline text-muted-brown">Remove</button></div>`
@@ -795,10 +807,11 @@ function fixFileURLs(root){if(!FILE||!root||root.nodeType!==1)return;const fx=v=
 if(FILE)new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(fixFileURLs))).observe(document.documentElement,{childList:true,subtree:true});
 
 /* Checkout: the server recomputes every price from option ids; nothing the browser sends about money is trusted. */
-async function uploadOriginal(p){
+async function uploadOriginal(p,useAlt){
   try{
     let blob=await ORIG.get(p.id);
-    if(!blob&&p.photo)blob=await (await fetch(p.photo)).blob();
+    const u=useAlt?p.alt:p.photo;
+    if(!blob&&u)blob=await (await fetch(u)).blob();
     if(!blob||!/^image\/(jpeg|png|webp)$/.test(blob.type))return '';
     const r=await fetch(API.url+'/api/original',{method:'POST',headers:{'content-type':blob.type},body:blob});
     const j=await r.json().catch(()=>({}));
@@ -817,13 +830,14 @@ async function doCheckout(btn){
     const up={},items=[];
     for(const it of S.cart){
       const p=S.portraits.find(x=>x.id===it.pid),m=p&&/\/img\/([a-f0-9]{32})/.exec(p.photo||'');
-      let src=m?m[1]:'';
+      const alt=!!(p&&p.alt&&it.variant===1),uk=p?p.id+(alt?':alt':''):'';
+      let src=!alt&&m?m[1]:'';
       if(!src&&p){
-        if(up[p.id]===undefined)up[p.id]=await uploadOriginal(p);
-        src=up[p.id];
+        if(up[uk]===undefined)up[uk]=await uploadOriginal(p,alt);
+        src=up[uk];
         if(!src){toast('We could not upload your photo. Please check your connection and try again.');reset();return}
       }
-      items.push({opt:it.opt,orient:geo(it.opt,it.orient).orient,qty:it.qty,src,style:p&&p.styleId||''});
+      items.push({opt:it.opt,orient:geo(it.opt,it.orient).orient,qty:it.qty,src,style:alt?'photo':(p&&p.styleId||''),fx:it.fx==null?.5:it.fx,fy:it.fy==null?.5:it.fy,z:it.z||1});
     }
     const k=couponOK();
     const r=await fetch(API.url+'/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items,coupon:k?S.coupon:''})});
@@ -1044,9 +1058,10 @@ document.addEventListener('click',async e=>{
     if(pp&&pp.sample){toast('This sample can’t be ordered. Upload your own photo to order this puzzle.');return}
     await loadAvail(1500);if(isOff(S.cfg.opt,S.cfg.orient)){document.querySelectorAll('[data-modal]').forEach(m=>m.remove());toast('Sorry, that size just went out of stock. Please pick another size.');if(ensureAvail(S.cfg)){drawCanvas()}S.sheet='size';$('#sheet').innerHTML=sheetHTML();return}
     if(pp&&pp.alt&&!S.chosen){document.querySelectorAll('[data-modal]').forEach(m=>m.remove());toast('Please choose your original photo or the styled version first.');document.getElementById('canvas')?.scrollIntoView({behavior:'smooth'});return}
-    const c=S.cfg,o=opt(c.opt),same=S.cart.find(x=>x.pid===pid&&x.opt===c.opt&&x.orient===c.orient&&x.box===c.box&&x.edge===c.edge&&x.variant===c.variant);
-    if(same)same.qty=Math.min(10,same.qty+1);else S.cart.push({pid,opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost)});
+    const c=S.cfg,o=opt(c.opt),same=S.cart.find(x=>x.pid===pid&&x.opt===c.opt&&x.orient===c.orient&&x.box===c.box&&x.edge===c.edge&&x.variant===c.variant&&(x.fx==null?.5:x.fx)===posOf(c).fx&&(x.fy==null?.5:x.fy)===posOf(c).fy&&(x.z||1)===posOf(c).z);
+    if(same)same.qty=Math.min(10,same.qty+1);else S.cart.push({pid,opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost),fx:posOf(c).fx,fy:posOf(c).fy,z:posOf(c).z});
     save();document.querySelectorAll('[data-modal]').forEach(m=>m.remove());S.sheet=null;refreshChrome();drawCanvas();$('#sheet').innerHTML='';S.cartOpen=true;setOverlay(cartOverlay());document.body.style.overflow='hidden'}
+  else if(a==='posreset'){S.cfg.fx=.5;S.cfg.fy=.5;S.cfg.z=1;drawCanvas()}
   else if(a==='closemodal'){t.closest('[data-modal]').remove()}
   else if(a==='popsubmit'){t.closest('[data-modal]').remove();toast('Code sent! (demo)')}
   else if(a==='couponrm'){store.set('pz_kx',1);setCoupon('');setOverlay(cartOverlay())}
@@ -1054,7 +1069,7 @@ document.addEventListener('click',async e=>{
   else if(a==='checkout'){doCheckout(t)}
   else if(a==='cookiesettings'){PZC.open()}
   else if(a==='fakelogin'){e.preventDefault()}
-  else if(t.dataset.qadd!==undefined){const pp=S.portraits.find(x=>x.id===t.dataset.qadd);if(pp){const c={opt:'p252',orient:'portrait',box:'black',edge:1,variant:0,...(pp.cfg||{})},o=opt(c.opt),same=S.cart.find(x=>x.pid===pp.id&&x.opt===c.opt&&x.orient===c.orient&&x.box===c.box&&x.edge===c.edge&&x.variant===c.variant);if(same)same.qty=Math.min(10,same.qty+1);else S.cart.push({pid:pp.id,opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost)});save();refreshChrome();S.cartOpen=true;setOverlay(cartOverlay());document.body.style.overflow='hidden'}}
+  else if(t.dataset.qadd!==undefined){const pp=S.portraits.find(x=>x.id===t.dataset.qadd);if(pp){const c={opt:'p252',orient:'portrait',box:'black',edge:1,variant:0,...(pp.cfg||{})},o=opt(c.opt),same=S.cart.find(x=>x.pid===pp.id&&x.opt===c.opt&&x.orient===c.orient&&x.box===c.box&&x.edge===c.edge&&x.variant===c.variant&&(x.fx==null?.5:x.fx)===posOf(c).fx&&(x.fy==null?.5:x.fy)===posOf(c).fy&&(x.z||1)===posOf(c).z);if(same)same.qty=Math.min(10,same.qty+1);else S.cart.push({pid:pp.id,opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost),fx:posOf(c).fx,fy:posOf(c).fy,z:posOf(c).z});save();refreshChrome();S.cartOpen=true;setOverlay(cartOverlay());document.body.style.overflow='hidden'}}
   else if(t.dataset.pdel!==undefined){const id=t.dataset.pdel,inCart=S.cart.some(x=>x.pid===id);if(!confirm(inCart?'Delete this puzzle? It will also be removed from your cart.':'Delete this puzzle?'))return;S.portraits=S.portraits.filter(x=>x.id!==id);S.cart=S.cart.filter(x=>x.pid!==id);try{ORIG.del&&ORIG.del(id)}catch(e){}save();refreshChrome();route()}
   else if(t.dataset.qp!==undefined){const it=S.cart[+t.dataset.qp];if(it){it.qty=Math.min(10,it.qty+1);save();setOverlay(cartOverlay());refreshChrome()}}
   else if(t.dataset.qm!==undefined){const i=+t.dataset.qm,it=S.cart[i];if(it){if(it.qty>1){it.qty--;save();setOverlay(cartOverlay());refreshChrome()}else cartRemove(i)}}
@@ -1310,6 +1325,16 @@ document.addEventListener('change',e=>{
   rd.onload=()=>downscale(rd.result,u=>{CW.photo=u;CW.file=f.size<=40*1024*1024?f:null;CW.mode='photo';CW.step=2;cwRender(true);const l=document.getElementById('cLive');if(l)l.textContent='Photo added. Step 2 of 2. Choose what to do with it.'},()=>toast('We could not read that photo. Please try a JPG or PNG.'));
   rd.readAsDataURL(f);
 });
+/* Drag the photo inside the puzzle to reposition the crop. */
+(()=>{let d=null,moved=false;
+  const apply=(el,c)=>{const svgImg=el.querySelector('[data-pan-svg] image'),p=S.portraits.find(x=>x.id===S.route.split('/')[2]);if(!svgImg||!p)return;const v=+el.dataset.pan,u=v===1&&p.alt?p.alt:p.photo,nat=NAT[u];if(!nat)return;const q=placeImg(nat,+el.dataset.pw,+el.dataset.ph,c.fx,c.fy,c.z||1);svgImg.setAttribute('x',q.x);svgImg.setAttribute('y',q.y);svgImg.setAttribute('width',q.w);svgImg.setAttribute('height',q.h)};
+  document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-pan]');if(!el||!el.classList.contains('cursor-grab')||e.button)return;const p=S.portraits.find(x=>x.id===S.route.split('/')[2]);if(!p)return;const v=+el.dataset.pan,nat=NAT[v===1&&p.alt?p.alt:p.photo];if(!nat)return;const r=el.getBoundingClientRect(),W=+el.dataset.pw,H=+el.dataset.ph,pz=posOf(S.cfg),q=placeImg(nat,W,H,pz.fx,pz.fy,pz.z);d={el,x:e.clientX,y:e.clientY,fx:pz.fx,fy:pz.fy,ox:q.w-W,oy:q.h-H,k:W/r.width};moved=false;try{el.setPointerCapture(e.pointerId)}catch(_){}});
+  document.addEventListener('pointermove',e=>{if(!d)return;const dx=(e.clientX-d.x)*d.k,dy=(e.clientY-d.y)*d.k;if(Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)>3)moved=true;if(!moved)return;const c=S.cfg;c.fx=d.ox>1?Math.min(1,Math.max(0,d.fx-dx/d.ox)):.5;c.fy=d.oy>1?Math.min(1,Math.max(0,d.fy-dy/d.oy)):.5;document.querySelectorAll('[data-pan]').forEach(el=>apply(el,c));e.preventDefault()},{passive:false});
+  const end=()=>{if(!d)return;d=null;if(moved){const p=S.portraits.find(x=>x.id===S.route.split('/')[2]);if(p)persistCfg(p);setTimeout(()=>{moved=false},0)}};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  document.addEventListener('click',e=>{if(moved&&e.target.closest&&e.target.closest('[data-pan]')){e.stopPropagation();e.preventDefault()}},true);
+  document.addEventListener('input',e=>{if(e.target.id!=='zoomR')return;S.cfg.z=Math.min(2,Math.max(1,+e.target.value/100));drawCanvas()});
+})();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-stab]');if(!b)return;document.querySelectorAll('[data-stab]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('[data-spanel]').forEach(x=>x.classList.toggle('hidden',x.dataset.spanel!==b.dataset.stab));if(b.dataset.stab==='free')initFree()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('[data-stwrap]')){clearInterval(ST.pt);document.querySelectorAll('[data-modal]').forEach(m=>m.remove())}});
 

@@ -36,7 +36,7 @@ async function transform(env, bytes, opts, q = JPEG_Q) {
  * @param deps { bria(path,payload,opts)->url, store(bytes,kind)->id, publicUrl(id)->string }
  * @returns { id, W, H, srcW, srcH, cropW, cropH, factor, orient, vid, ms }
  */
-export async function makePrintArtwork(env, deps, { bytes, opt, orient, kind = 'upload' }) {
+export async function makePrintArtwork(env, deps, { bytes, opt, orient, kind = 'upload', pos }) {
   const t0 = Date.now();
   const spec = printSpec(opt, orient);
   if (!spec) throw new Error('unknown option');
@@ -50,8 +50,18 @@ export async function makePrintArtwork(env, deps, { bytes, opt, orient, kind = '
   let cw, ch;
   if (sw / sh > W / H) { ch = sh; cw = Math.round(sh * W / H); } else { cw = sw; ch = Math.round(sw * H / W); }
 
-  // Crop only (no resampling): cover to the crop size, centred on the subject.
-  let cur = await transform(env, bytes, { width: cw, height: ch, fit: 'cover', gravity: 'auto' }, 95);
+  // Crop only (no resampling). With a position from the editor (fx/fy 0-1 inside the spare area, z = zoom) cut exactly that
+  // region, as the customer saw it; without one, cover centred on the subject.
+  let cur;
+  const okPos = pos && [pos.fx, pos.fy, pos.z].every(Number.isFinite);
+  if (okPos) {
+    const z = Math.min(2, Math.max(1, pos.z)), cw0 = cw, ch0 = ch;
+    cw = Math.min(sw, Math.max(1, Math.round(cw / z))); ch = Math.min(sh, Math.max(1, Math.round(ch / z)));
+    const left = Math.round((sw - cw) * Math.min(1, Math.max(0, pos.fx))), top = Math.round((sh - ch) * Math.min(1, Math.max(0, pos.fy)));
+    try { cur = await transform(env, bytes, { trim: { left, top, right: sw - cw - left, bottom: sh - ch - top } }, 95); }
+    catch (e) { console.log(JSON.stringify({ evt: 'trim_fail', msg: String(e && e.message).slice(0, 100) })); cur = null; cw = cw0; ch = ch0; }
+  }
+  if (!cur) cur = await transform(env, bytes, { width: cw, height: ch, fit: 'cover', gravity: 'auto' }, 95);
 
   // Upscale with Bria only as much as needed, never more than x4.
   const needed = W / cw;

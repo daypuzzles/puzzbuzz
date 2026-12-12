@@ -58,7 +58,7 @@ export class Fulfil extends WorkflowEntrypoint {
         const srcKind = obj.customMetadata && obj.customMetadata.kind;
         // Which upscaler: drawings and customer originals use Upscale Exact (faithful); photoreal AI results use Increase Resolution.
         const kind = DRAWING_STYLES.has(it.style) ? 'drawing' : (srcKind === 'original' ? 'upload' : 'photo');
-        const r = await makePrintArtwork(env, deps, { bytes: await obj.arrayBuffer(), opt: it.opt, orient: it.orient === 'l' ? 'landscape' : 'portrait', kind });
+        const r = await makePrintArtwork(env, deps, { bytes: await obj.arrayBuffer(), opt: it.opt, orient: it.orient === 'l' ? 'landscape' : 'portrait', kind, pos: it.pos });
         return { url: deps.publicUrl(r.id), vid: r.vid, bp: r.bp, prov: r.prov, model: r.model, factor: r.factor, interp: r.interp, W: r.W, H: r.H };
       });
       lines.push({ print_provider_id: art.prov, blueprint_id: art.bp, variant_id: art.vid, quantity: it.qty, print_areas: { front: art.url } });

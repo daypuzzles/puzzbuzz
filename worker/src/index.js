@@ -320,7 +320,10 @@ async function handleCheckout(env, url, body) {
   for (const l of priced.lines) if (isOut(av, l.opt, l.orient)) throw new HttpError(409, 'out_of_stock', 'Sorry, that size is temporarily out of stock. Please go back and choose another size.');
   const orderId = randomId();
   const styles = (Array.isArray(body.items) ? body.items : []).map(i => (/^[a-z0-9-]{1,20}$/.test(String(i && i.style)) ? i.style : 'x'));
-  const items = priced.lines.map((l, k) => `${l.opt}:${l.orient[0]}:${l.qty}:${styles[k]}`).join('|');
+  // Photo position chosen in the editor: fx/fy 0-100 (%), z 100-200 (%). Out-of-range or missing = centred, no zoom.
+  const rawItems = Array.isArray(body.items) ? body.items : [];
+  const pct = (v, lo, hi, d) => { const n = Math.round(Number(v) * 100); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const items = priced.lines.map((l, k) => `${l.opt}:${l.orient[0]}:${l.qty}:${styles[k]}:${pct(rawItems[k] && rawItems[k].fx, 0, 100, 50)}:${pct(rawItems[k] && rawItems[k].fy, 0, 100, 50)}:${pct(rawItems[k] && rawItems[k].z, 100, 200, 100)}`).join('|');
   const srcs = (Array.isArray(body.items) ? body.items : []).map(i => (ID_RE.test(i && i.src) ? i.src : '-')).join('|');
   const site = (env.SITE_URL || 'https://dreamypuzzles.com').replace(/\/$/, '');
   const r = await createCheckout(env, {
@@ -359,7 +362,7 @@ async function handleWhopWebhook(req, env) {
   const money = m => Number(m && m.amount);
   if (!ID_RE.test(order)) { await recordAlert(env, 'pay-' + pay, { reason: 'no_order_id', pay }); return new Response('ok'); }
 
-  const items = String(md.items || '').split('|').map(x => { const [opt, o, qty, style] = x.split(':'); return { opt, orient: o === 'l' ? 'landscape' : 'portrait', qty: Number(qty), style }; });
+  const items = String(md.items || '').split('|').map(x => { const [opt, o, qty, style, fx, fy, z] = x.split(':'); const pos = fx === undefined ? null : { fx: Number(fx) / 100, fy: Number(fy) / 100, z: Number(z) / 100 }; return { opt, orient: o === 'l' ? 'landscape' : 'portrait', qty: Number(qty), style, pos }; });
   const srcs = String(md.srcs || '').split('|');
   const priced = priceCart(items.map(({ opt, orient, qty }) => ({ opt, orient, qty })), md.coupon, Date.now());
   if (priced.error) { await recordAlert(env, order, { reason: 'bad_items', detail: priced.error, pay }); return new Response('ok'); }

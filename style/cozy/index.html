@@ -677,8 +677,8 @@ function viewEditor(id){
   const c=S.cfg, o=opt(c.opt), cnt=S.cart.reduce((a,x)=>a+x.qty,0)+1;
   return `${nav(false)}<div class="fixed inset-0 pt-16 overflow-hidden bg-background bg-white flex flex-col">
   ${promo()}
-  <header class="h-14 bg-white border-b border-border/60 shrink-0 flex items-center justify-between px-4"><a href="/my-puzzles" aria-label="Back to My Puzzles" class="w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('left')}</a>
-   <button data-act="addcart" class="order-glow relative flex items-center gap-2 h-10 px-5 rounded-full bg-gold hover:bg-gold-light text-black font-semibold shadow-sm"><span>Add to cart</span><span class="text-black/40" aria-hidden="true">·</span><span id="pillPrice"></span></button>
+  <header class="h-14 bg-white border-b border-border/60 shrink-0 flex items-center justify-between px-4"><a href="/my-puzzles" aria-label="Back to My Puzzles" onclick="event.preventDefault();go('/my-puzzles')" style="width:44px;height:44px;margin-left:-8px;flex:none" class="relative z-10 rounded-full hover:bg-secondary flex items-center justify-center cursor-pointer">${ic('left')}</a>
+   <button data-act="addcart" style="white-space:nowrap;flex:none" class="order-glow relative flex items-center gap-2 h-10 px-5 rounded-full bg-gold hover:bg-gold-light text-black font-semibold shadow-sm"><span>Add to cart</span><span class="text-black/40" aria-hidden="true">·</span><span id="pillPrice"></span></button>
    <span class="w-9" aria-hidden="true"></span></header>
   ${p.sample?'<div class="bg-gold/30 border-b border-ink/10 text-center text-xs sm:text-sm font-semibold px-4 py-2 shrink-0">Sample preview only. <a href="/style/'+p.styleId+'" class="underline">Upload your photo</a> to order this puzzle.</div>':''}
   <div class="py-2.5 flex justify-center gap-4 sm:gap-8 text-[11px] sm:text-xs text-muted-brown shrink-0">${[['truck','Free shipping'],['check','Easy storage box'],['star','Premium quality']].map(t=>`<span class="flex items-center gap-1.5">${ic(t[0],'w-3.5 h-3.5')}${t[1]}</span>`).join('')}</div>

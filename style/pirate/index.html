@@ -1211,11 +1211,23 @@ function loadTurnstile(){
   tsLoading.catch(()=>{tsLoading=null});
   return tsLoading;
 }
+/* Fallback when the Cloudflare check is blocked (office/school/VPN networks): a short computation proven to our own API. */
+async function powToken(){
+  let ch;try{const r=await fetch(API.url.replace(/\/$/,'')+'/api/pow',{signal:AbortSignal.timeout(10000)});ch=await r.json();if(!r.ok||!ch.c)throw 0}catch(e){throw new Error(TS_BLOCKED)}
+  const enc=new TextEncoder(),bits=ch.bits||18;
+  const ok=h=>{let n=0;for(let i=0;i<h.length&&n<bits;i++){const b=h[i];if(b===0){n+=8;continue}n+=Math.clz32(b)-24;break}return n>=bits};
+  for(let n=0;;n++){
+    const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(ch.c+':'+n)));
+    if(ok(h))return {pow:{c:ch.c,n}};
+    if(n%2000===1999)await new Promise(r=>setTimeout(r,0));
+    if(n>6000000)throw new Error(TS_BLOCKED);
+  }
+}
 const TS_BLOCKED='The human check could not load. If you are on a work, school or VPN network, switch to mobile data or another network (or turn off your ad blocker), then try again.';
 async function stToken(){
   if(!API.siteKey)return 'dev-token-none';
-  try{await Promise.race([loadTurnstile(),new Promise((_,rej)=>setTimeout(()=>{tsLoading=null;document.getElementById('tsjs')?.remove();rej(new Error('timeout'))},25000))])}catch(e){tsLoading=null;throw new Error(TS_BLOCKED)}
-  if(!window.turnstile)throw new Error(TS_BLOCKED);
+  try{await Promise.race([loadTurnstile(),new Promise((_,rej)=>setTimeout(()=>{tsLoading=null;document.getElementById('tsjs')?.remove();rej(new Error('timeout'))},8000))])}catch(e){tsLoading=null;return powToken()}
+  if(!window.turnstile)return powToken();
   return new Promise((res,rej)=>{
     const giveUp=setTimeout(()=>rej(new Error('The human check did not finish. Please try again.')),90000);
     const _res=res,_rej=rej;res=t=>{clearTimeout(giveUp);_res(t)};rej=e=>{clearTimeout(giveUp);_rej(e)};
@@ -1239,7 +1251,7 @@ async function stCall(kind,body,stage=()=>{}){
   stage('human');
   const token=await stToken();
   stage('sent');const t0=Date.now();
-  let r;try{r=await fetch(API.url.replace(/\/$/,'')+'/api/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,turnstile:token}),signal:AbortSignal.timeout(130000)})}catch(e){const t1=Date.now();let h='fail';try{const hr=await fetch(API.url.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(8000)});h='ok '+hr.status}catch(e2){h=(e2&&e2.name)+': '+(e2&&e2.message)}const er=new Error(e&&e.name==='TimeoutError'?'That took too long. Please try again.':'We could not reach the server. Please check your connection and try again.');er.detail='Debug: '+(e&&e.name)+': '+(e&&e.message)+' | after '+Math.round((t1-t0)/1000)+'s | health: '+h+' | origin '+location.origin+' | '+(navigator.onLine?'online':'offline');throw er}
+  let r;try{r=await fetch(API.url.replace(/\/$/,'')+'/api/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(typeof token==='object'?{...body,pow:token.pow}:{...body,turnstile:token}),signal:AbortSignal.timeout(130000)})}catch(e){const t1=Date.now();let h='fail';try{const hr=await fetch(API.url.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(8000)});h='ok '+hr.status}catch(e2){h=(e2&&e2.name)+': '+(e2&&e2.message)}const er=new Error(e&&e.name==='TimeoutError'?'That took too long. Please try again.':'We could not reach the server. Please check your connection and try again.');er.detail='Debug: '+(e&&e.name)+': '+(e&&e.message)+' | after '+Math.round((t1-t0)/1000)+'s | health: '+h+' | origin '+location.origin+' | '+(navigator.onLine?'online':'offline');throw er}
   stage('received');
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.message||'Something went wrong. Please try again.');

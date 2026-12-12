@@ -113,7 +113,36 @@ function corsHeaders(origin) {
   };
 }
 
-async function verifyTurnstile(env, token, ip, origin) {
+/* Fallback human check for networks that block challenges.cloudflare.com (offices, schools, some VPNs): a small proof-of-work
+   served from our own API. Weaker than Turnstile, so it has its own much smaller daily budgets. Stateless: HMAC-signed, IP-bound,
+   expires, one use. */
+const POW_BITS = 18, POW_TTL_MS = 5 * 60 * 1000;
+async function hmacHex(env, msg) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.TURNSTILE_SECRET || env.IP_SALT || 'dev'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg)))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function ipTag(env, ip) { return (await sha256Hex((env.IP_SALT || '') + 'pow' + ip)).slice(0, 12); }
+async function powChallenge(env, ip) {
+  const body = `${Date.now() + POW_TTL_MS}.${randomId().slice(0, 16)}.${await ipTag(env, ip)}`;
+  return { c: `${body}.${(await hmacHex(env, body)).slice(0, 32)}`, bits: POW_BITS };
+}
+const zeroBits = hex => { let n = 0; for (const ch of hex) { const v = parseInt(ch, 16); if (v === 0) { n += 4; continue; } n += Math.clz32(v) - 28; break; } return n; };
+async function verifyPow(env, pow, ip) {
+  const bad = () => new HttpError(403, 'captcha', 'Human check failed. Please try again.');
+  if (!pow || typeof pow.c !== 'string' || pow.c.length > 200 || !Number.isInteger(pow.n) || pow.n < 0) throw bad();
+  const parts = pow.c.split('.');
+  if (parts.length !== 4) throw bad();
+  const [exp, rid, tag, sig] = parts, body = `${exp}.${rid}.${tag}`;
+  if (sig !== (await hmacHex(env, body)).slice(0, 32) || Number(exp) < Date.now() || tag !== await ipTag(env, ip)) throw bad();
+  if (zeroBits(await sha256Hex(`${pow.c}:${pow.n}`)) < POW_BITS) throw bad();
+  if (!(await charge(env, 'pow:' + rid, 1, 1)).ok) throw bad(); // one use only
+  const perIp = Number(env.DAILY_POW_PER_IP || 3), glob = Number(env.DAILY_POW_GLOBAL || 40);
+  if (!(await charge(env, 'powip:' + tag, perIp, 1)).ok) throw new HttpError(429, 'daily_limit', `Daily limit reached for this network (${perIp} per day). Try again tomorrow, or switch to mobile data.`);
+  if (!(await charge(env, 'powglobal', glob, 1)).ok) { await charge(env, 'powip:' + tag, perIp, -1); throw new HttpError(503, 'site_busy', 'Our AI studio is at capacity for this network type today. Please try again tomorrow or use mobile data.'); }
+}
+
+async function verifyTurnstile(env, token, ip, origin, pow) {
+  if (pow) return verifyPow(env, pow, ip);
   if (env.DEV === '1' && !env.TURNSTILE_SECRET) return;
   if (!env.TURNSTILE_SECRET) throw new HttpError(500, 'server_config', 'Server is not configured.');
   if (typeof token !== 'string' || token.length < 10 || token.length > 2048) throw new HttpError(403, 'captcha', 'Please complete the human check.');
@@ -250,7 +279,7 @@ async function handleApi(req, env, url, ip) {
   }
 
   T.parsed = Date.now() - T.t0;
-  await verifyTurnstile(env, body.turnstile, ip, req.headers.get('Origin'));
+  await verifyTurnstile(env, body.turnstile, ip, req.headers.get('Origin'), body.pow);
   T.turnstile = Date.now() - T.t0;
 
   // Charge the budgets, refund on any failure so visitors never pay for our errors.
@@ -415,6 +444,14 @@ export default {
         const doc = await getAvailability(env);
         const res = json({ ok: !!doc, off: doc ? doc.off : {}, at: doc ? doc.at : 0 });
         res.headers.set('cache-control', 'public, max-age=60');
+        return withCors(res);
+      }
+      if (req.method === 'GET' && url.pathname === '/api/pow') {
+        if (!okOrigin) throw new HttpError(403, 'forbidden', 'Not allowed.');
+        const ip0 = req.headers.get('CF-Connecting-IP') || '0.0.0.0';
+        if (!(await env.RL.limit({ key: ip0 })).success) throw new HttpError(429, 'slow_down', 'Too many requests. Please wait a minute.');
+        const res = json(await powChallenge(env, ip0));
+        res.headers.set('cache-control', 'no-store');
         return withCors(res);
       }
       if (req.method === 'POST' && url.pathname === '/admin/print') return await adminPrint(req, env, url);

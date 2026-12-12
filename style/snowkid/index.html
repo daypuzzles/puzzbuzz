@@ -1151,10 +1151,25 @@ function openStudio(styleId,mode){if(mode==='create'||mode==='edit')ST.mode=mode
 function prepPhoto(file){return new Promise((res,rej)=>{
   if(!/^image\/(jpeg|png|webp)$/.test(file.type))return rej(new Error('Please choose a JPG, PNG or WEBP photo.'));
   const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.9))};im.onerror=()=>rej(new Error('That image could not be read.'));im.src=rd.result};rd.onerror=()=>rej(new Error('That file could not be read.'));rd.readAsDataURL(file)})}
-function loadTurnstile(){return window.turnstile?Promise.resolve():new Promise((res,rej)=>{if(document.getElementById('tsjs'))return setTimeout(()=>res(),800);const s=document.createElement('script');s.id='tsjs';s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load the human check. Please check your connection and try again.'));document.head.appendChild(s)})}
+let tsLoading=null;
+function loadTurnstile(){
+  if(window.turnstile)return Promise.resolve();
+  if(tsLoading)return tsLoading;
+  tsLoading=new Promise((res,rej)=>{
+    document.getElementById('tsjs')?.remove();
+    const s=document.createElement('script');s.id='tsjs';s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload=()=>res();
+    s.onerror=()=>{s.remove();rej(new Error('blocked'))};
+    document.head.appendChild(s);
+  });
+  tsLoading.catch(()=>{tsLoading=null});
+  return tsLoading;
+}
+const TS_BLOCKED='The human check could not load. If you are on a work, school or VPN network, switch to mobile data or another network (or turn off your ad blocker), then try again.';
 async function stToken(){
   if(!API.siteKey)return 'dev-token-none';
-  await Promise.race([loadTurnstile(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('The human check could not load. Please check your connection, or try another network (some work or school networks block it).')),12000))]);
+  try{await Promise.race([loadTurnstile(),new Promise((_,rej)=>setTimeout(()=>{tsLoading=null;document.getElementById('tsjs')?.remove();rej(new Error('timeout'))},25000))])}catch(e){tsLoading=null;throw new Error(TS_BLOCKED)}
+  if(!window.turnstile)throw new Error(TS_BLOCKED);
   return new Promise((res,rej)=>{
     const giveUp=setTimeout(()=>rej(new Error('The human check did not finish. Please try again.')),90000);
     const _res=res,_rej=rej;res=t=>{clearTimeout(giveUp);_res(t)};rej=e=>{clearTimeout(giveUp);_rej(e)};

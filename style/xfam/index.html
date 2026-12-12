@@ -675,11 +675,11 @@ function viewEditor(id){
   if(ensureAvail(S.cfg))setTimeout(()=>toast('That size is temporarily out of stock, so we picked the closest one.'),300);
   if(S.chosenFor!==p.id){S.chosenFor=p.id;S.chosen=false}
   const c=S.cfg, o=opt(c.opt), cnt=S.cart.reduce((a,x)=>a+x.qty,0)+1;
-  return `<div class="fixed inset-0 overflow-hidden bg-background bg-white flex flex-col">
+  return `${nav(false)}<div class="fixed inset-0 pt-16 overflow-hidden bg-background bg-white flex flex-col">
   ${promo()}
-  <header class="h-16 bg-white border-b border-border/60 shrink-0 flex items-center justify-between px-4"><a href="/my-puzzles" aria-label="Back" class="w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('left')}</a>
+  <header class="h-14 bg-white border-b border-border/60 shrink-0 flex items-center justify-between px-4"><a href="/my-puzzles" aria-label="Back to My Puzzles" class="w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('left')}</a>
    <button data-act="addcart" class="order-glow relative flex items-center gap-2 h-10 px-5 rounded-full bg-gold hover:bg-gold-light text-black font-semibold shadow-sm"><span>Add to cart</span><span class="text-black/40" aria-hidden="true">·</span><span id="pillPrice"></span></button>
-   <div class="flex items-center gap-1"><button data-act="cart" aria-label="Open cart" class="relative w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('cart','w-5 h-5')}<span id="cartBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-coral text-white text-[10px] font-bold items-center justify-center"></span></button><button data-act="drawer" aria-label="Menu" class="w-9 h-9 rounded-full hover:bg-secondary flex items-center justify-center">${ic('menu')}</button></div></header>
+   <span class="w-9" aria-hidden="true"></span></header>
   ${p.sample?'<div class="bg-gold/30 border-b border-ink/10 text-center text-xs sm:text-sm font-semibold px-4 py-2 shrink-0">Sample preview only. <a href="/style/'+p.styleId+'" class="underline">Upload your photo</a> to order this puzzle.</div>':''}
   <div class="py-2.5 flex justify-center gap-4 sm:gap-8 text-[11px] sm:text-xs text-muted-brown shrink-0">${[['truck','Free shipping'],['check','Easy storage box'],['star','Premium quality']].map(t=>`<span class="flex items-center gap-1.5">${ic(t[0],'w-3.5 h-3.5')}${t[1]}</span>`).join('')}</div>
   <main class="flex-1 overflow-auto pb-40"><p id="pickNote" role="status" class="hidden"></p><p id="orientNote" class="hidden mx-4 mt-3 rounded-md bg-gold/25 px-3 py-2 text-center text-xs font-semibold"></p><div id="canvas" class="flex gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar px-[13vw] sm:px-0 sm:justify-center pt-4 pb-28 min-h-full items-center"></div></main>

@@ -571,7 +571,7 @@ function productCard(p,i){
 
 function cThumb(st){return REAL.has(st.id)?pimg(st.id):motifArt(st,{w:300,h:400})}
 const IDEAS=['A little explorer on a space adventure','Our family as a watercolor painting','Football','Safari','Birthday party','Pop art','Astronaut','Christmas with Santa'];
-const CW={step:1,mode:null,photo:null,style:null,cat:'kids',prompt:'',how:'look',edit:''};
+const CW={step:1,mode:null,photo:null,style:null,cat:'kids',prompt:'',how:'asis',edit:''};
 const CW_CATS=()=>[['kids','Kids'],...(SEASONAL?[['xmas','Christmas']]:[]),['family','Family'],['pets','Pets']];
 function cwHTML(){
   const w=CW, dots=[1,2].map(n=>`<span class="flex items-center gap-2 font-bold ${w.step===n?'text-ink':'opacity-50'}"><span class="w-8 h-8 rounded-full border-2 border-ink flex items-center justify-center ${w.step===n?'bg-gold':'bg-white'}" aria-hidden="true">${n}</span><span class="hidden sm:inline">${n===1?'Your photo or idea':'Style and details'}</span></span>`).join('<span class="w-8 h-0.5 bg-ink/30" aria-hidden="true"></span>');

@@ -399,13 +399,14 @@ const save=()=>{try{store.set('pz_p',S.portraits);store.set('pz_c',S.cart)}catch
 const $=s=>document.querySelector(s);
 /* Coupons: the Christmas sale code applies 20% to the cart. It is applied automatically when a visitor arrives via a Christmas button
    (data-promo) or a link with ?promo=christmas, and can also be typed in the cart. The server must recompute the discount at checkout. */
-const COUPONS={CHRISTMAS20:{pct:20,label:'Christmas Sale',valid:()=>SEASONAL}};
+const SHIP={k30: 6.99, p110: 6.99, p252: 8.09, p520: 9.19, p1014: 11.79, c120: 7.49, c500: 9.19, t30: 6.99, t110: 6.99, t252: 8.09, t500: 17.39}; // Printify US shipping for one unit, per option (must match worker/src/pricing.js); used only by cost-plus coupons
+const COUPONS={CHRISTMAS20:{pct:20,label:'Christmas Sale',valid:()=>SEASONAL},ALUT26DAY:{costPlus:5,label:'Special price',valid:()=>true}}; // costPlus: each unit sold at Printify cost + Printify shipping + $5 (must match worker/src/pricing.js)
 S.coupon=store.get('pz_k')||'';
 const setCoupon=c=>{S.coupon=c||'';try{c?store.set('pz_k',c):store.del('pz_k')}catch(e){}};
 /* The seasonal sale applies by itself; it only stays off if the visitor removes it. */
 if(new Date()<new Date('2026-12-26T00:00:00')&&!S.coupon&&!store.get('pz_kx')){setCoupon('CHRISTMAS20')}
 const couponOK=()=>{const k=COUPONS[S.coupon];return k&&k.valid()?k:null};
-const cartMath=()=>{const sub=S.cart.reduce((a,x)=>a+x.qty*x.price,0),k=couponOK(),disc=k?Math.round(sub*k.pct)/100:0;return{sub,disc,total:Math.round((sub-disc)*100)/100,k}};
+const cartMath=()=>{const sub=S.cart.reduce((a,x)=>a+x.qty*x.price,0),k=couponOK(),disc=!k?0:k.pct?Math.round(sub*k.pct)/100:S.cart.reduce((a,x)=>{const c=(PRINT[x.opt]||{}).cost;return a+(c==null?0:Math.max(0,Math.round(x.price*100)-(Math.round(c*100)+Math.round((SHIP[x.opt]||0)*100)+Math.round(k.costPlus*100)))*x.qty)},0)/100;return{sub,disc,total:Math.round((sub-disc)*100)/100,k}};
 const applyXmas=quiet=>{if(!SEASONAL||couponOK())return;store.del('pz_kx');setCoupon('CHRISTMAS20');if(!quiet)toast('Christmas Sale: 20% off is applied to your cart')};
 const opt=id=>OPTIONS.find(o=>o.id===id)||OPTIONS.find(o=>o.id==='p252'); // retired option ids (saved in older sessions) fall back instead of crashing
 /* Metal tin = Printify's tin product at the same piece count (landscape only). base option -> tin option */
@@ -430,8 +431,8 @@ function ensureAvail(cfg){
 }
 const tinDelta=id=>{const b=TINBASE[id]||id,t=TINMAP[b];return t?Math.round((retail(opt(t).cost)-retail(opt(b).cost))*100)/100:0};
 PRODUCTS.forEach(p=>{p.sizes=OPTIONS.filter(o=>o.prod===p.id).length});
-const sale=v=>{const k=couponOK();return k?Math.round(v*(100-k.pct))/100:v};
-const saleHTML=v=>couponOK()?`<s class="text-muted-brown font-normal">${money(v)}</s> ${money(sale(v))}`:money(v);
+const sale=v=>{const k=couponOK();return k&&k.pct?Math.round(v*(100-k.pct))/100:v};
+const saleHTML=v=>couponOK()&&couponOK().pct?`<s class="text-muted-brown font-normal">${money(v)}</s> ${money(sale(v))}`:money(v);
 const icon={
  truck:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z"/>',
  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -785,10 +786,10 @@ function cartOverlay(){
   ${S.cart.length?`<div class="py-6 space-y-4">${S.cart.map((it,i)=>{const p=S.portraits.find(x=>x.id===it.pid),o=opt(it.opt),st=p&&STYLES.find(x=>x.id===p.styleId);return `<div class="flex gap-3 items-start border border-border/50 rounded-2xl p-3"><div class="w-16 shrink-0">${p?(()=>{const D=geo(it.opt,it.orient);return puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:it.variant,pos:posOf(it)}),{orient:D.orient,ar:D.ar,pc:o.pc,box:it.box,edge:it.edge,cap:5})})():''}</div><div class="flex-1 min-w-0"><p class="font-semibold leading-tight">${st?st.name:'Custom puzzle'}${vName(p,it.variant)?' · '+vName(p,it.variant):''}</p><p class="text-xs text-muted-brown mt-0.5">${o.pc}-piece ${o.type}</p><p class="text-xs text-muted-brown">${it.orient[0].toUpperCase()+it.orient.slice(1)} · ${BOXES.find(b=>b.id===it.box).name}</p>${(TINBASE[it.opt]||tinOK(it.opt,it.orient))&&!(p&&p.sample)?`<button type="button" data-ctin="${i}" class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border ${TINBASE[it.opt]?'border-gold bg-gold/15':'border-ink/30'} px-2.5 py-1 text-xs font-bold hover:bg-gold/20">${TINBASE[it.opt]?'Metal tin added ✓ · remove':'Add a gift-ready metal tin · +'+money(tinDelta(it.opt))}</button>`:''}${p&&p.sample?'<p class="text-xs font-bold text-[#B33A2B] mt-1">Sample preview, it can’t be ordered. Remove it or upload your photo.</p>':''}
    <div class="mt-2 inline-flex items-center rounded-full border border-border"><button type="button" data-qm="${i}" aria-label="Decrease quantity" class="w-9 h-9 rounded-full hover:bg-secondary text-lg leading-none">−</button><span class="w-8 text-center text-sm font-semibold" aria-live="polite">${it.qty}</span><button type="button" data-qp="${i}" aria-label="Increase quantity" class="w-9 h-9 rounded-full hover:bg-secondary text-lg leading-none">+</button></div></div><div class="text-right shrink-0"><p class="font-semibold">${money(it.price*it.qty)}</p><button data-rm="${i}" class="text-xs text-muted-brown underline mt-1">Remove</button></div></div>`}).join('')}
    <div class="border-t pt-4 space-y-3">
-    ${M.k?`<div class="flex items-center justify-between gap-3 rounded-xl bg-[#FFF4C7] border-2 border-ink/80 px-3 py-2"><p class="text-sm"><span class="font-black">${S.coupon}</span> · ${M.k.label}, ${M.k.pct}% off</p><button data-act="couponrm" class="text-xs underline text-muted-brown">Remove</button></div>`
+    ${M.k?`<div class="flex items-center justify-between gap-3 rounded-xl bg-[#FFF4C7] border-2 border-ink/80 px-3 py-2"><p class="text-sm"><span class="font-black">${S.coupon}</span> · ${M.k.label}${M.k.pct?', '+M.k.pct+'% off':''}</p><button data-act="couponrm" class="text-xs underline text-muted-brown">Remove</button></div>`
     :`<form data-act="couponform" class="flex gap-2"><input id="couponIn" type="text" autocapitalize="characters" autocomplete="off" placeholder="Coupon code" aria-label="Coupon code" class="flex-1 h-11 rounded-lg border border-border px-3 outline-none focus:border-gold uppercase"><button type="submit" data-act="couponapply" class="h-11 px-5 rounded-lg border-2 border-ink font-bold hover:bg-gold/30">Apply</button></form><p id="couponMsg" class="text-xs text-[#B33A2B] min-h-[1rem]" aria-live="polite"></p>`}
     <div class="flex justify-between text-sm"><span>Subtotal</span><span>${money(M.sub)}</span></div>
-    ${M.k?`<div class="flex justify-between text-sm text-success"><span>${M.k.label} (${M.k.pct}% off)</span><span>−${money(M.disc)}</span></div>`:''}
+    ${M.k?`<div class="flex justify-between text-sm text-success"><span>${M.k.label}${M.k.pct?' ('+M.k.pct+'% off)':''}</span><span>−${money(M.disc)}</span></div>`:''}
     <div class="flex justify-between text-sm"><span>Shipping</span><span>Free</span></div>
     <div class="flex justify-between text-lg font-bold pt-3 border-t"><span>Total</span><span>${money(M.total)}</span></div></div>
    <p class="text-xs text-muted-brown">Printed to order: most orders ship in about 10 days, and holiday orders may take longer. Free shipping within the United States only. Sales tax, if any, is added at checkout.</p><button data-act="checkout" class="btn-primary !h-12 !text-base">Checkout</button></div>`
@@ -1065,7 +1066,7 @@ document.addEventListener('click',async e=>{
   else if(a==='closemodal'){t.closest('[data-modal]').remove()}
   else if(a==='popsubmit'){t.closest('[data-modal]').remove();toast('Code sent! (demo)')}
   else if(a==='couponrm'){store.set('pz_kx',1);setCoupon('');setOverlay(cartOverlay())}
-  else if(a==='couponapply'||a==='couponform'){e.preventDefault();const v=(document.getElementById('couponIn')?.value||'').trim().toUpperCase(),k=COUPONS[v];if(k&&k.valid()){store.del('pz_kx');setCoupon(v);setOverlay(cartOverlay());toast(k.label+': '+k.pct+'% off applied')}else{const m=document.getElementById('couponMsg');if(m)m.textContent=k?'That code has expired.':'That code is not valid.'}}
+  else if(a==='couponapply'||a==='couponform'){e.preventDefault();const v=(document.getElementById('couponIn')?.value||'').trim().toUpperCase(),k=COUPONS[v];if(k&&k.valid()){store.del('pz_kx');setCoupon(v);setOverlay(cartOverlay());toast(k.label+(k.pct?': '+k.pct+'% off':'')+' applied')}else{const m=document.getElementById('couponMsg');if(m)m.textContent=k?'That code has expired.':'That code is not valid.'}}
   else if(a==='checkout'){doCheckout(t)}
   else if(a==='cookiesettings'){PZC.open()}
   else if(a==='fakelogin'){e.preventDefault()}

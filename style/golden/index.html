@@ -1478,7 +1478,6 @@ const tbc=h=>h.replace(/\{\{([^}]+)\}\}/g,'<mark class="bg-yellow-200 text-ink p
 function viewPolicy(slug){
   const p=POLICIES[slug];
   return `${nav(false)}<div class="pt-16"></div><main id="main" class="max-w-3xl mx-auto px-5 py-10 sm:py-14 pb-24"><p class="text-sm text-muted-brown mb-2">Last updated: ${POLICY_UPDATED}</p><h1 class="font-display font-bold text-3xl sm:text-4xl mb-4">${p.title}</h1>
-   <p class="text-xs rounded border border-yellow-400 bg-yellow-50 px-3 py-2 mb-8">Draft for review. Highlighted items still need confirmation from the business before this page is published.</p>
    ${p.sections.map((s,i)=>`<section class="mb-7"><h2 class="font-display font-semibold text-xl mb-2">${i+1}. ${s[0]}</h2>${s[1].map(t=>`<p class="text-[#3E3832] leading-relaxed mb-3 [&_a]:underline [&_a]:text-brand">${tbc(t)}</p>`).join('')}</section>`).join('')}</main>${footer()}`;
 }
 

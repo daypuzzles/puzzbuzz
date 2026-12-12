@@ -58,6 +58,7 @@ body{background:#FFF6E5;color:#1B1B3A;font-family:'Nunito',ui-rounded,sans-serif
 @supports (overflow:clip){body{overflow-x:clip}}
 .btn-primary,.pz-btn,.sec-btn,button[class*="min-h-[44px]"][class*="border-2"]{text-transform:capitalize}
 @media(max-width:639px){.chip.chip-hero{display:none!important}
+.cw-h{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.cw-sub{display:none}
 .btn-primary:not(.\!h-10){border-radius:12px!important;height:3.125rem!important;min-height:3.125rem!important}
 .btn-primary.\!h-10{border-radius:12px!important}
 .sec-btn{border-radius:12px;border-width:2.5px;height:3.125rem;box-shadow:3px 3px 0 #1B1B3A}
@@ -352,7 +353,7 @@ function photoArt(portrait,{w=300,h=400,variant=0}={}){
   const img=variant===1&&portrait.alt?portrait.alt:portrait.photo;
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" class="block w-full h-full"><image href="${img}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></svg>`;
 }
-const vName=(p,v)=>!p||!p.alt?'':(v===1?'Your original photo':((STYLES.find(x=>x.id===p.styleId)||{name:'Styled'}).name+' style'));
+const vName=(p,v)=>!p||!p.alt?'':(v===1?'Your original photo':(p.styleId==='edit'?'Your edited photo':((STYLES.find(x=>x.id===p.styleId)||{name:'Styled'}).name+' look')));
 
 // Jigsaw cut lines
 function jigsaw(W,H,cols,rows){
@@ -570,7 +571,7 @@ function productCard(p,i){
 
 function cThumb(st){return REAL.has(st.id)?pimg(st.id):motifArt(st,{w:300,h:400})}
 const IDEAS=['A little explorer on a space adventure','Our family as a watercolor painting','Football','Safari','Birthday party','Pop art','Astronaut','Christmas with Santa'];
-const CW={step:1,mode:null,photo:null,style:null,cat:'kids',prompt:''};
+const CW={step:1,mode:null,photo:null,style:null,cat:'kids',prompt:'',how:'look',edit:''};
 const CW_CATS=()=>[['kids','Kids'],...(SEASONAL?[['xmas','Christmas']]:[]),['family','Family'],['pets','Pets']];
 function cwHTML(){
   const w=CW, dots=[1,2].map(n=>`<span class="flex items-center gap-2 font-bold ${w.step===n?'text-ink':'opacity-50'}"><span class="w-8 h-8 rounded-full border-2 border-ink flex items-center justify-center ${w.step===n?'bg-gold':'bg-white'}" aria-hidden="true">${n}</span><span class="hidden sm:inline">${n===1?'Your photo or idea':'Style and details'}</span></span>`).join('<span class="w-8 h-0.5 bg-ink/30" aria-hidden="true"></span>');
@@ -591,13 +592,21 @@ function cwHTML(){
       <div class="flex flex-wrap gap-2 mt-3">${IDEAS.map(x=>`<button type="button" data-cw="ex" data-v="${escH(x)}" class="rounded-full border-2 border-ink bg-white px-3.5 py-2 text-sm font-bold hover:bg-gold/30">${escH(x)}</button>`).join('')}</div>
       <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${v.trim().length<3?'disabled':''}>Create my puzzle</button></div>`;
     }else{
-      const cats=CW_CATS(),list=STYLES.filter(x=>x.group===w.cat);
-      body=`<div class="flex items-center justify-between gap-3">${back}<span class="w-10 aspect-[3/4] overflow-hidden border-2 border-ink shrink-0"><img src="${w.photo}" alt="Your photo" class="w-full h-full object-cover"></span></div>
-      <h2 id="cwH" tabindex="-1" class="font-display font-bold text-xl sm:text-2xl">Choose a style</h2>
-      <div role="group" aria-label="Style categories" class="mt-2 flex flex-wrap gap-2">${cats.map(c=>`<button type="button" data-cw="cat" data-v="${c[0]}" aria-pressed="${w.cat===c[0]}" class="cchip !min-h-[40px] !py-1.5">${c[1]}</button>`).join('')}</div>
+      const hows=[['asis','Use my photo','No AI'],['words','Edit with words','Describe edits'],['look','Ready-made look','Pick a theme']];
+      const tabs=`<div role="radiogroup" aria-label="How to create your puzzle" class="mt-2 grid grid-cols-3 gap-2">${hows.map(h=>`<button type="button" role="radio" aria-checked="${w.how===h[0]}" data-cw="how" data-v="${h[0]}" class="rounded-xl border-2 px-1.5 py-2 text-center leading-tight ${w.how===h[0]?'border-ink bg-gold':'border-ink/30 bg-white'}"><span class="block text-[13px] sm:text-sm font-bold">${h[1]}</span><span class="block text-[11px] font-semibold opacity-70 cw-sub">${h[2]}</span></button>`).join('')}</div>`;
+      const head=`<div class="flex items-center justify-between gap-3">${back}<span class="w-10 aspect-[3/4] overflow-hidden border-2 border-ink shrink-0"><img src="${w.photo}" alt="Your photo" class="w-full h-full object-cover"></span></div><h2 id="cwH" tabindex="-1" class="font-display font-bold text-xl sm:text-2xl cw-h">What should we do with your photo?</h2>${tabs}`;
+      if(w.how==='asis'){
+        body=`${head}<div class="mt-3 flex-1 flex items-center justify-center"><div class="h-28 sm:h-56 aspect-[3/4] overflow-hidden border-[3px] border-ink"><img src="${w.photo}" alt="Your photo" class="w-full h-full object-cover"></div></div><p class="text-center text-sm font-semibold opacity-75 mt-2">Your photo becomes a puzzle exactly as it is. No AI, no waiting.</p><div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary">Create My Puzzle</button></div>`;
+      }else if(w.how==='words'){
+        const ex=['Make the sky a sunset','Add snow falling','Turn it into a watercolor painting'];
+        body=`${head}<label for="cwEdit" class="block font-bold mt-3 mb-1">What should we change?</label><textarea id="cwEdit" maxlength="150" rows="3" class="w-full border-[3px] border-ink bg-white p-3 text-base" placeholder="For example: make the sky a sunset">${escH(w.edit)}</textarea><div class="flex flex-wrap gap-2 mt-2">${ex.map(x=>`<button type="button" data-cw="exe" data-v="${escH(x)}" class="rounded-full border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold hover:bg-gold/30">${escH(x)}</button>`).join('')}</div><div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${w.edit.trim().length<3?'disabled':''}>Create My Puzzle Preview</button></div>`;
+      }else{
+        const cats=CW_CATS(),list=STYLES.filter(x=>x.group===w.cat);
+        body=`${head}<div role="group" aria-label="Look categories" class="mt-3 flex flex-wrap gap-2">${cats.map(c=>`<button type="button" data-cw="cat" data-v="${c[0]}" aria-pressed="${w.cat===c[0]}" class="cchip !min-h-[40px] !py-1.5">${c[1]}</button>`).join('')}</div>
       <div class="mt-3 flex gap-3 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1">${list.map(st=>`<button type="button" data-cw="style" data-v="${st.id}" aria-pressed="${w.style===st.id}" class="ctile shrink-0 w-20 sm:w-24 text-left ${w.style===st.id?'ring-4 ring-gold':''}"><span class="block aspect-[3/4] overflow-hidden">${cThumb(st)}</span><span class="block px-1.5 py-1.5 font-bold text-sm leading-tight">${escH(st.name)}${w.style===st.id?' ✓':''}</span></button>`).join('')}</div>
-      <label for="cwPrompt" class="block font-bold mt-3 mb-1">Anything to add? <span class="font-semibold opacity-60">(optional)</span></label><input id="cwPrompt" maxlength="150" class="w-full border-[3px] border-ink bg-white px-3 h-12 text-base" placeholder="For example: add a rainbow in the sky" value="${escH(w.prompt)}">
-      <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${w.style?'':'disabled'}>${w.style?'Create my puzzle preview':'Choose a style to continue'}</button></div>`;
+      <label for="cwPrompt" class="block font-bold mt-1 mb-1 text-sm">Anything to add? <span class="font-semibold opacity-60">(optional)</span></label><input id="cwPrompt" maxlength="150" class="w-full border-[3px] border-ink bg-white px-3 h-11 text-base" placeholder="For example: add a rainbow in the sky" value="${escH(w.prompt)}">
+      <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${w.style?'':'disabled'}>${w.style?'Create My Puzzle Preview':'Choose A Look To Continue'}</button></div>`;
+      }
     }
   }
   return `<div class="flex items-center justify-center gap-3 mb-2" aria-label="Step ${w.step} of 2">${dots}</div><div class="flex flex-col flex-1">${body}</div>`;
@@ -1060,14 +1069,14 @@ const pctAt=sec=>Math.min(95,Math.round(95*(1-Math.exp(-sec/12))));
 function styleModal(inner){document.querySelectorAll('[data-styling]').forEach(m=>m.closest('[data-modal]')?.remove());modal(`<div data-styling class="bg-paper rounded-lg border-[3px] border-ink max-w-sm w-full p-6 text-center" role="status" aria-live="polite">${inner}<div id="tsBox" class="mt-2"></div></div>`,'z-[85]')}
 async function applyStyle(styleId,photo,instr){
   S.pend={styleId,photo,instr:instr||''};
-  if(!API.url||!AI_STYLES.has(styleId))return startGen(styleId,photo);
-  const st=STYLES.find(x=>x.id===styleId)||{name:'chosen'};
-  styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">Creating your ${escH(st.name)} look</p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">Checking that you are human… this takes a moment. If a box appears below, tick it and we start right after.</p><div class="w-full h-3 rounded-full bg-ink/10 mt-4 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stBar2w"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:2%;transition:width 1s linear"></div></div><p class="mt-2 font-display font-bold text-lg" id="stPct2">0%</p><p id="stStage" class="text-xs text-muted-brown mt-1" aria-live="polite">Starting…</p><p class="text-xs text-muted-brown mt-1">This usually takes 10 to 30 seconds. Please keep this window open.</p><button type="button" data-act="stylecancel" class="mt-3 text-sm underline text-muted-brown min-h-[44px]">Cancel</button>`);
+  if(!API.url||!(styleId==='edit'||AI_STYLES.has(styleId)))return startGen(styleId,photo);
+  const st=styleId==='edit'?{name:'edited'}:(STYLES.find(x=>x.id===styleId)||{name:'chosen'});
+  styleModal(`<div class="flex justify-center">${markSvg(44)}</div><p class="font-display font-bold text-xl mt-3">${styleId==='edit'?'Applying your changes':'Creating your '+escH(st.name)+' look'}</p><p data-tshint class="hidden mt-3 rounded-md bg-gold/30 border-2 border-ink px-3 py-2 text-sm font-bold">Checking that you are human… this takes a moment. If a box appears below, tick it and we start right after.</p><div class="w-full h-3 rounded-full bg-ink/10 mt-4 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="stBar2w"><div id="stBar2" class="h-full bg-gold rounded-full" style="width:2%;transition:width 1s linear"></div></div><p class="mt-2 font-display font-bold text-lg" id="stPct2">0%</p><p id="stStage" class="text-xs text-muted-brown mt-1" aria-live="polite">Starting…</p><p class="text-xs text-muted-brown mt-1">This usually takes 10 to 30 seconds. Please keep this window open.</p><button type="button" data-act="stylecancel" class="mt-3 text-sm underline text-muted-brown min-h-[44px]">Cancel</button>`);
   const t0=Date.now(),names={human:'Checking you are human',sent:'Creating your image',received:'Almost done'};let cur='Starting';
   const tick=setInterval(()=>{const sec=(Date.now()-t0)/1000,pc=pctAt(sec),el=document.getElementById('stStage'),b=document.getElementById('stBar2'),l=document.getElementById('stPct2'),w=document.getElementById('stBar2w');if(el)el.textContent=cur+' · '+Math.round(sec)+'s';if(b)b.style.width=Math.max(2,pc)+'%';if(l)l.textContent=pc+'%';if(w)w.setAttribute('aria-valuenow',pc)},1000);
   S.pend.tick=tick;S.pend.cancelled=false;
   try{
-    const out=await stCall('edit',{image:photo,template:styleId,...(S.pend.instr?{instruction:S.pend.instr}:{})},k=>{cur=names[k]||cur});clearInterval(tick);if(S.pend.cancelled)return;S.pend.result=out.url;
+    const out=await stCall('edit',{image:photo,...(styleId==='edit'?{}:{template:styleId}),...(S.pend.instr?{instruction:S.pend.instr}:{})},k=>{cur=names[k]||cur});clearInterval(tick);if(S.pend.cancelled)return;S.pend.result=out.url;
     styleModal(`<p class="font-display font-bold text-xl mb-3">Your ${escH(st.name)} look</p><div class="relative rounded-md overflow-hidden border-2 border-ink/20 mx-auto" style="aspect-ratio:3/4;max-height:52vh"><img src="${out.url}" alt="Your photo in the ${escH(st.name)} style" class="w-full h-full object-cover"><div class="absolute left-2 bottom-2 w-14 rounded border-2 border-white shadow overflow-hidden" style="aspect-ratio:3/4"><img src="${photo}" alt="Your original photo" class="w-full h-full object-cover"></div></div><div class="grid gap-2 mt-4"><button type="button" data-act="stylego" class="btn-primary">Make my puzzle</button><div class="grid grid-cols-2 gap-2"><button type="button" data-act="styleretry" class="min-h-[44px] rounded-md border-2 border-ink/30 text-sm font-semibold hover:border-ink">Try again</button><button type="button" data-act="styleorig" class="min-h-[44px] rounded-md border-2 border-ink/30 text-sm font-semibold hover:border-ink">Use original photo</button></div></div>`);
   }
   catch(e){
@@ -1261,17 +1270,21 @@ document.addEventListener('click',e=>{
   else if(a==='cat'){CW.cat=v;cwRender();document.querySelector('[data-cw="cat"][aria-pressed="true"]')?.focus()}
   else if(a==='style'){CW.style=v;cwRender();live((STYLES.find(x=>x.id===v)||{}).name+' selected.');document.getElementById('cwGo')?.focus({preventScroll:true})}
   else if(a==='ex'){CW.prompt=v;cwRender();document.getElementById('cwPrompt')?.focus()}
+  else if(a==='how'){CW.how=v;cwRender();document.querySelector('[data-cw=how][aria-checked=true]')?.focus()}
+  else if(a==='exe'){CW.edit=v;cwRender();document.getElementById('cwEdit')?.focus()}
   else if(a==='go'){
     const pr=(document.getElementById('cwPrompt')?.value??CW.prompt).trim();CW.prompt=pr;
     if(CW.mode==='idea'){if(pr.length<3)return;ST.prompt=pr;openStudio(null,'create');setTimeout(()=>{if(stCanRun())document.querySelector('[data-st="run"]')?.click()},60)}
+    else if(CW.photo&&CW.how==='asis'){S.origFile=CW.file||null;startGen('photo',CW.photo)}
+    else if(CW.photo&&CW.how==='words'){const ed=(document.getElementById('cwEdit')?.value??CW.edit).trim();CW.edit=ed;if(ed.length<3)return;S.origFile=CW.file||null;applyStyle('edit',CW.photo,ed)}
     else if(CW.photo&&CW.style){S.origFile=CW.file||null;applyStyle(CW.style,CW.photo,pr)}
   }
 });
-document.addEventListener('input',e=>{if(e.target.id==='cwPrompt'){CW.prompt=e.target.value;const b=document.getElementById('cwGo');if(b&&CW.mode==='idea')b.disabled=e.target.value.trim().length<3}});
+document.addEventListener('input',e=>{if(e.target.id==='cwEdit'){CW.edit=e.target.value;const b=document.getElementById('cwGo');if(b)b.disabled=e.target.value.trim().length<3}if(e.target.id==='cwPrompt'){CW.prompt=e.target.value;const b=document.getElementById('cwGo');if(b&&CW.mode==='idea')b.disabled=e.target.value.trim().length<3}});
 document.addEventListener('change',e=>{
   if(e.target.id!=='cfile'||!e.target.files[0])return;const f=e.target.files[0],rd=new FileReader();e.target.value='';
   rd.onerror=()=>toast('We could not read that photo. Please try a JPG or PNG.');
-  rd.onload=()=>downscale(rd.result,u=>{CW.photo=u;CW.file=f.size<=40*1024*1024?f:null;CW.mode='photo';CW.step=2;cwRender(true);const l=document.getElementById('cLive');if(l)l.textContent='Photo added. Step 2 of 2. Choose a style.'},()=>toast('We could not read that photo. Please try a JPG or PNG.'));
+  rd.onload=()=>downscale(rd.result,u=>{CW.photo=u;CW.file=f.size<=40*1024*1024?f:null;CW.mode='photo';CW.step=2;cwRender(true);const l=document.getElementById('cLive');if(l)l.textContent='Photo added. Step 2 of 2. Choose what to do with it.'},()=>toast('We could not read that photo. Please try a JPG or PNG.'));
   rd.readAsDataURL(f);
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-stab]');if(!b)return;document.querySelectorAll('[data-stab]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('[data-spanel]').forEach(x=>x.classList.toggle('hidden',x.dataset.spanel!==b.dataset.stab));if(b.dataset.stab==='free')initFree()});

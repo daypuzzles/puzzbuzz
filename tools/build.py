@@ -41,6 +41,11 @@ for sid in styles:
     nm = name.group(1) if name else sid
     page('/style/' + sid, f'{nm} Custom Jigsaw Puzzle | DreamyPuzzles', f'Create a custom {nm} jigsaw puzzle from your photo. Preview it free, then order the puzzle you love.')
     public.append('/style/' + sid)
+# standalone SEO/GEO guide pages (not linked from the app; sitemap only)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import guides
+guide_paths = guides.build(ROOT, SITE, LAUNCH)
+public += guide_paths
 # app shell for every other path (private pages, editor ids, unknown URLs) – always noindex
 open(os.path.join(ROOT, '404.html'), 'w').write(re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex, nofollow">', base, 1))
 sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{p if p != "/" else "/"}</loc></url>\n' for p in public) + '</urlset>\n'

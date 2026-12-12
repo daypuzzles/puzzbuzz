@@ -20,6 +20,7 @@ const ASPECTS = new Set(['1:1', '3:4', '4:3', '2:3', '3:2']);
 import STYLE_RECIPES from './style_recipes.json';
 import { makePrintArtwork } from './print.js';
 import { priceCart } from './pricing.js';
+import { getAvailability, refreshAvailability, isOut } from './avail.js';
 import { createCheckout, verifyWebhook, whopPing, whopGet } from './whop.js';
 import { printifyHealth } from './fulfil.js';
 import { notify } from './notify.js';
@@ -315,6 +316,8 @@ async function adminPrint(req, env, url) {
 async function handleCheckout(env, url, body) {
   const priced = priceCart(body.items, body.coupon);
   if (priced.error) throw new HttpError(400, 'bad_cart', priced.error);
+  const av = await getAvailability(env); // null = unknown -> never block a sale because of our own lookup failing
+  for (const l of priced.lines) if (isOut(av, l.opt, l.orient)) throw new HttpError(409, 'out_of_stock', 'Sorry, that size is temporarily out of stock. Please go back and choose another size.');
   const orderId = randomId();
   const styles = (Array.isArray(body.items) ? body.items : []).map(i => (/^[a-z0-9-]{1,20}$/.test(String(i && i.style)) ? i.style : 'x'));
   const items = priced.lines.map((l, k) => `${l.opt}:${l.orient[0]}:${l.qty}:${styles[k]}`).join('|');
@@ -393,6 +396,7 @@ function adminAuth(req, env) {
 }
 
 export default {
+  async scheduled(_event, env, ctx) { ctx.waitUntil(refreshAvailability(env)); },
   async fetch(req, env) {
     const url = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
@@ -404,6 +408,12 @@ export default {
       if (url.pathname === '/health') return json({ ok: true });
       if (req.method === 'GET' && url.pathname.startsWith('/img/')) return withCors(await serveImage(env, url.pathname.slice(5)));
 
+      if (req.method === 'GET' && url.pathname === '/api/availability') {
+        const doc = await getAvailability(env);
+        const res = json({ ok: !!doc, off: doc ? doc.off : {}, at: doc ? doc.at : 0 });
+        res.headers.set('cache-control', 'public, max-age=60');
+        return withCors(res);
+      }
       if (req.method === 'POST' && url.pathname === '/admin/print') return await adminPrint(req, env, url);
       if (req.method === 'POST' && url.pathname === '/webhook/whop') return await handleWhopWebhook(req, env);
       if (req.method === 'GET' && url.pathname === '/admin/whop-payment') {

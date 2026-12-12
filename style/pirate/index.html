@@ -233,7 +233,8 @@ const CONTACT = 'office@dreamypuzzles.com';
    After deploying the Worker, paste its URL and your Turnstile SITE key (public, safe to commit). */
 const API = { url: 'https://api.dreamypuzzles.com', siteKey: '0x4AAAAAAGijvBmJ5hXkZvyn' };
 const MARKUP = 3;   // retail = Printify item cost x 3. Shipping is free for the customer (we absorb it).
-const PRICE_UP = 10, TIN_ADD = 5;   // draft: every puzzle +$10; the metal tin is a flat +$5
+const PRICE_UP = 10;   // every puzzle +$10
+const TIN_ADD = { t30: 5, t110: 10, t252: 5, t500: 5 };   // metal tin add-on per size (whole dollars); must match worker/src/pricing.js
 const retail = c => Math.round((Math.round(c * MARKUP) - 0.01 + PRICE_UP) * 100) / 100;
 const money = n => '$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0);
 
@@ -403,7 +404,21 @@ const applyXmas=quiet=>{if(!SEASONAL||couponOK())return;store.del('pz_kx');setCo
 const opt=id=>OPTIONS.find(o=>o.id===id);
 /* Metal tin = Printify's tin product at the same piece count (landscape only). base option -> tin option */
 const TINMAP={k30:'t30',p110:'t110',p252:'t252',c500:'t500'}, TINBASE=Object.fromEntries(Object.entries(TINMAP).map(([a,b])=>[b,a]));
-OPTIONS.forEach(o=>{if(TINBASE[o.id])o.cost=opt(TINBASE[o.id]).cost+TIN_ADD/MARKUP});
+OPTIONS.forEach(o=>{if(TINBASE[o.id])o.cost=opt(TINBASE[o.id]).cost+TIN_ADD[o.id]/MARKUP});
+/* Live Printify availability (worker refreshes it every 5 min). Unknown/failed = everything available, so a lookup problem never blocks a sale. */
+const AV={off:{},ok:false,at:0};
+const isOff=(id,orient)=>{const o=AV.off[id];return !!(o&&o.includes(geo(id,orient).orient))};
+async function loadAvail(maxMs=1500){
+  if(!API.url)return;
+  try{const r=await fetch(API.url.replace(/\/$/,'')+'/api/availability',{signal:AbortSignal.timeout(maxMs)});const j=await r.json();if(j&&j.ok){AV.off=j.off||{};AV.ok=true;AV.at=Date.now()}}catch(e){}
+}
+const tinOK=(base,orient)=>!!TINMAP[base]&&!isOff(TINMAP[base],orient);
+function ensureAvail(cfg){
+  if(!isOff(cfg.opt,cfg.orient))return false;
+  const base=TINBASE[cfg.opt]||cfg.opt,cur=opt(base);
+  const alt=OPTIONS.filter(x=>!TINBASE[x.id]&&orientOK(x.id,cfg.orient)&&!isOff(x.id,cfg.orient)).sort((a,b)=>Math.abs(a.pc-cur.pc)-Math.abs(b.pc-cur.pc))[0];
+  if(!alt)return false;cfg.opt=alt.id;cfg.box=(PRODUCTS.find(x=>x.id===alt.prod)||{}).box||'black';return true;
+}
 const tinDelta=id=>{const b=TINBASE[id]||id,t=TINMAP[b];return t?Math.round((retail(opt(t).cost)-retail(opt(b).cost))*100)/100:0};
 PRODUCTS.forEach(p=>{p.sizes=OPTIONS.filter(o=>o.prod===p.id).length});
 const sale=v=>{const k=couponOK();return k?Math.round(v*(100-k.pct))/100:v};
@@ -657,6 +672,7 @@ function viewEditor(id){
   if(p.cfg&&opt(p.cfg.opt))S.cfg={...S.cfg,...p.cfg};
   else if(pref&&opt(pref)){S.cfg.opt=pref;S.cfg.orient=geo(pref,S.cfg.orient).orient;S.cfg.box=(PRODUCTS.find(x=>x.id===opt(pref).prod)||{}).box||'black';S.cfg.edge=1}
   store.del('pz_pref');
+  if(ensureAvail(S.cfg))setTimeout(()=>toast('That size is temporarily out of stock, so we picked the closest one.'),300);
   if(S.chosenFor!==p.id){S.chosenFor=p.id;S.chosen=false}
   const c=S.cfg, o=opt(c.opt), cnt=S.cart.reduce((a,x)=>a+x.qty,0)+1;
   return `<div class="fixed inset-0 overflow-hidden bg-background bg-white flex flex-col">
@@ -696,7 +712,7 @@ function sheetHTML(){
   const card=(sel,inner,act)=>`<button ${act} class="shrink-0 rounded-xl border-2 p-2.5 flex flex-col items-center ${sel?'border-gold':'border-border/60'}">${inner}</button>`;
   if(sheet==='size'){title='Choose size';
     const mini=(x,D)=>{let [cc,rr]=GRID[x.pc]||[10,8];if(D.H>D.W&&cc>rr)[cc,rr]=[rr,cc];else if(D.W>D.H&&rr>cc)[cc,rr]=[rr,cc];const kk=Math.min(1,26/Math.max(cc,rr));cc=Math.max(3,Math.round(cc*kk));rr=Math.max(3,Math.round(rr*kk));return `<svg viewBox="0 0 ${D.W} ${D.H}" preserveAspectRatio="none" class="block w-full h-full" role="img" aria-label="${x.pc} pieces"><rect width="${D.W}" height="${D.H}" fill="#FFF6E5"/><path d="${jigsaw(D.W,D.H,cc,rr)}" fill="none" stroke="#1B1B3A" stroke-opacity=".55" stroke-width="${Math.max(D.W,D.H)/(x.pc>300?700:420)}" vector-effect="non-scaling-stroke"/></svg>`};
-    const base=TINBASE[c.opt]||c.opt, avail=OPTIONS.filter(x=>!TINBASE[x.id]&&orientOK(x.id,c.orient)).sort((a,b)=>a.pc-b.pc);
+    const base=TINBASE[c.opt]||c.opt, avail=OPTIONS.filter(x=>!TINBASE[x.id]&&orientOK(x.id,c.orient)&&!isOff(x.id,c.orient)).sort((a,b)=>a.pc-b.pc);
     body=`<div class="flex gap-2 mb-3" role="group" aria-label="Orientation">${['portrait','landscape'].map(r=>`<button data-orient="${r}" aria-pressed="${c.orient===r}" class="h-9 px-4 rounded-full text-sm font-semibold border ${c.orient===r?'bg-gold border-gold':'border-border'}">${r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div><div class="grid grid-cols-2 gap-3 max-h-[46vh] overflow-y-auto pb-1 sm:flex sm:max-h-none sm:overflow-y-visible sm:overflow-x-auto no-scrollbar">${avail.map(x=>{const D=geo(x.id,c.orient);return card(x.id===base,`<div class="w-full h-24 bg-secondary/40 rounded-lg flex items-center justify-center p-2 mb-2"><div class="h-full" style="aspect-ratio:${D.ar};border:1.5px solid #1B1B3A;box-shadow:0 4px 8px rgba(35,20,8,.18)">${mini(x,D)}</div></div><span class="text-sm font-semibold ${x.id===base?'text-gold':''}">${x.pc} pieces</span>${x.chunky?'<span class="text-[10px] font-bold text-coral">Kids’ Chunky Puzzle · ages 3+</span>':''}<span class="text-sm font-semibold">${saleHTML(retail(x.cost))}</span>`,`data-opt="${x.id}"`).replace('shrink-0','shrink-0 sm:w-[148px]')}).join('')}</div>`}
   if(sheet==='box'){title='Choose box';body=`<div class="flex gap-3 overflow-x-auto no-scrollbar">${BOXES.map(b=>card(b.id===c.box,`<div class="w-16 h-16 rounded-lg mb-2" style="background:${b.bg};box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><div class="m-3 w-10 h-10 bg-gold/70 rounded-sm" style="margin:12px"></div></div><span class="text-xs font-semibold ${b.id===c.box?'text-gold':''}">${b.name}</span>`,`data-box="${b.id}"`)).join('')}</div>`}
   if(sheet==='edge'){title='Choose border';body=`<div class="flex gap-3 overflow-x-auto no-scrollbar">${EDGES.map(e=>card(e.id===c.edge,`<div class="w-14 h-[72px] mb-2">${puzzleHTML(styleArt(STYLES[14]),{pc:110,box:c.box,edge:e.id,cap:5,cls:'h-full'})}</div><span class="text-xs font-semibold ${e.id===c.edge?'text-gold':''}">${e.name}</span>`,`data-edge="${e.id}"`)).join('')}</div>`}
@@ -722,7 +738,7 @@ function openRoom(){
   const p=S.portraits.find(x=>x.id===S.route.split('/')[2]),c=S.cfg,o=opt(c.opt);
   const D=geo(o.id,c.orient),flat=photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:c.variant});
   const art=puzzleHTML(flat,{orient:D.orient,ar:D.ar,pc:o.pc,box:'bare',edge:0,cap:14});
-  const base=TINBASE[c.opt]||c.opt, hasTin=!!TINMAP[base], isTin=!!TINBASE[c.opt], baseBox=(PRODUCTS.find(x=>x.id===opt(base).prod)||{}).box||'black';
+  const base=TINBASE[c.opt]||c.opt, hasTin=tinOK(base,c.orient), isTin=!!TINBASE[c.opt], baseBox=(PRODUCTS.find(x=>x.id===opt(base).prod)||{}).box||'black';
   const choice=(on,label,sub,act)=>`<button type="button" role="radio" aria-checked="${on}" ${act} class="text-left rounded-xl border-2 px-3 py-2.5 ${on?'border-gold bg-gold/15':'border-border/60'}"><span class="block text-sm font-bold">${label}${on?' ✓':''}</span><span class="block text-xs text-muted-brown">${sub}</span></button>`;
   const boxes=hasTin?`<div class="px-4 pt-4"><p class="text-sm font-bold mb-2" id="boxLbl">Choose your box</p><div role="radiogroup" aria-labelledby="boxLbl" class="grid grid-cols-2 gap-2">${choice(!isTin,BOXES.find(b=>b.id===baseBox).name,'Included','data-tinset="0"')}${choice(isTin,'White tin','+'+money(tinDelta(c.opt))+' · gift-ready metal tin','data-tinset="1"')}</div></div>`:'';
   modal(`<div class="bg-white rounded-2xl max-w-xl w-full overflow-y-auto max-h-[94vh] relative"><button data-act="closemodal" aria-label="Close" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/80 flex items-center justify-center">${ic('x','w-4 h-4')}</button>${roomHTML(art,flat,p.alt&&c.variant===1?p.alt:p.photo,c.box)}${boxes}<div class="p-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3"><span class="text-sm text-muted-brown">${o.pc} pieces · ${D.orient} · ${BOXES.find(b=>b.id===c.box).name}</span><button data-act="addcart" class="btn-primary !w-full sm:!w-auto !h-10 shrink-0">Add to cart · ${money(sale(price()))}</button></div></div>`);
@@ -752,7 +768,7 @@ const viewLegal=()=>`${nav(false)}<div class="pt-24 max-w-3xl mx-auto px-4 pb-20
 function cartOverlay(){
   const M=cartMath();
   return `<div class="fixed inset-0 z-[90]"><div class="hidden md:block absolute inset-0 bg-black/40" data-act="cart" aria-hidden="true"></div><div class="absolute inset-y-0 right-0 w-full md:w-[440px] bg-white overflow-y-auto md:shadow-2xl" role="dialog" aria-label="Your cart"><div class="px-4"><div class="flex items-center justify-between py-5 border-b border-border/50"><div class="flex items-center gap-2 text-xl font-bold">${ic('cart')}Your Cart</div><button data-act="cart" class="h-10 px-4 rounded-full border border-border text-sm font-semibold hover:bg-secondary">← Continue Shopping</button></div>
-  ${S.cart.length?`<div class="py-6 space-y-4">${S.cart.map((it,i)=>{const p=S.portraits.find(x=>x.id===it.pid),o=opt(it.opt),st=p&&STYLES.find(x=>x.id===p.styleId);return `<div class="flex gap-3 items-start border border-border/50 rounded-2xl p-3"><div class="w-16 shrink-0">${p?(()=>{const D=geo(it.opt,it.orient);return puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:it.variant}),{orient:D.orient,ar:D.ar,pc:o.pc,box:it.box,edge:it.edge,cap:5})})():''}</div><div class="flex-1 min-w-0"><p class="font-semibold leading-tight">${st?st.name:'Custom puzzle'}${vName(p,it.variant)?' · '+vName(p,it.variant):''}</p><p class="text-xs text-muted-brown mt-0.5">${o.pc}-piece ${o.type}</p><p class="text-xs text-muted-brown">${it.orient[0].toUpperCase()+it.orient.slice(1)} · ${BOXES.find(b=>b.id===it.box).name}</p>${TINMAP[TINBASE[it.opt]||it.opt]&&!(p&&p.sample)?`<button type="button" data-ctin="${i}" class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border ${TINBASE[it.opt]?'border-gold bg-gold/15':'border-ink/30'} px-2.5 py-1 text-xs font-bold hover:bg-gold/20">${TINBASE[it.opt]?'Metal tin added ✓ · remove':'Add a gift-ready metal tin · +'+money(tinDelta(it.opt))}</button>`:''}${p&&p.sample?'<p class="text-xs font-bold text-[#B33A2B] mt-1">Sample preview, it can’t be ordered. Remove it or upload your photo.</p>':''}
+  ${S.cart.length?`<div class="py-6 space-y-4">${S.cart.map((it,i)=>{const p=S.portraits.find(x=>x.id===it.pid),o=opt(it.opt),st=p&&STYLES.find(x=>x.id===p.styleId);return `<div class="flex gap-3 items-start border border-border/50 rounded-2xl p-3"><div class="w-16 shrink-0">${p?(()=>{const D=geo(it.opt,it.orient);return puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:it.variant}),{orient:D.orient,ar:D.ar,pc:o.pc,box:it.box,edge:it.edge,cap:5})})():''}</div><div class="flex-1 min-w-0"><p class="font-semibold leading-tight">${st?st.name:'Custom puzzle'}${vName(p,it.variant)?' · '+vName(p,it.variant):''}</p><p class="text-xs text-muted-brown mt-0.5">${o.pc}-piece ${o.type}</p><p class="text-xs text-muted-brown">${it.orient[0].toUpperCase()+it.orient.slice(1)} · ${BOXES.find(b=>b.id===it.box).name}</p>${(TINBASE[it.opt]||tinOK(it.opt,it.orient))&&!(p&&p.sample)?`<button type="button" data-ctin="${i}" class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border ${TINBASE[it.opt]?'border-gold bg-gold/15':'border-ink/30'} px-2.5 py-1 text-xs font-bold hover:bg-gold/20">${TINBASE[it.opt]?'Metal tin added ✓ · remove':'Add a gift-ready metal tin · +'+money(tinDelta(it.opt))}</button>`:''}${p&&p.sample?'<p class="text-xs font-bold text-[#B33A2B] mt-1">Sample preview, it can’t be ordered. Remove it or upload your photo.</p>':''}
    <div class="mt-2 inline-flex items-center rounded-full border border-border"><button type="button" data-qm="${i}" aria-label="Decrease quantity" class="w-9 h-9 rounded-full hover:bg-secondary text-lg leading-none">−</button><span class="w-8 text-center text-sm font-semibold" aria-live="polite">${it.qty}</span><button type="button" data-qp="${i}" aria-label="Increase quantity" class="w-9 h-9 rounded-full hover:bg-secondary text-lg leading-none">+</button></div></div><div class="text-right shrink-0"><p class="font-semibold">${money(it.price*it.qty)}</p><button data-rm="${i}" class="text-xs text-muted-brown underline mt-1">Remove</button></div></div>`}).join('')}
    <div class="border-t pt-4 space-y-3">
     ${M.k?`<div class="flex items-center justify-between gap-3 rounded-xl bg-[#FFF4C7] border-2 border-ink/80 px-3 py-2"><p class="text-sm"><span class="font-black">${S.coupon}</span> · ${M.k.label}, ${M.k.pct}% off</p><button data-act="couponrm" class="text-xs underline text-muted-brown">Remove</button></div>`
@@ -815,6 +831,7 @@ async function doCheckout(btn){
   }catch(e){toast('We could not reach checkout. Please check your connection and try again.');reset()}
 }
 function route(){
+  if(/^\/(create|editor)/.test(curPath()))loadAvail(2500);
   const r=curPath(), anchor=location.hash.slice(1); const changed=S.route!==r; S.route=r;
   if(changed){S.cartOpen=false;S.drawer=false;const ov=document.getElementById('overlays');if(ov)ov.innerHTML='';document.body.style.overflow=''}
   const app=$('#app'), parts=r.split('/');
@@ -1007,7 +1024,7 @@ window.addEventListener('pageshow',()=>{if(!S.cartOpen&&!document.querySelector(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.cartOpen&&!document.querySelector('[data-modal]'))document.body.style.overflow=''});
 
 /* ---------- Events ---------- */
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-act],[data-sheet],[data-opt],[data-tin],[data-tinset],[data-ctin],[data-box],[data-edge],[data-orient],[data-variant],[data-rm],[data-qm],[data-qp],[data-qadd],[data-pdel],[data-q],[data-close],[data-scroll]'); if(!t)return;
   const a=t.dataset.act;
   if(t.hasAttribute('data-scroll')){const id=t.getAttribute('href').slice(1);if(document.getElementById(id)){e.preventDefault();document.getElementById(id).scrollIntoView({behavior:'smooth'})}return}
@@ -1022,6 +1039,7 @@ document.addEventListener('click',e=>{
   else if(a==='sample'){const sid=t.dataset.style;startGen(sid,REAL.has(sid)?ASSETS+sid+'-p.webp':sampleDataURL(sid),true)}
   else if(a==='addcart'){const pid=S.route.split('/')[2],pp=S.portraits.find(x=>x.id===pid);
     if(pp&&pp.sample){toast('This sample can’t be ordered. Upload your own photo to order this puzzle.');return}
+    await loadAvail(1500);if(isOff(S.cfg.opt,S.cfg.orient)){document.querySelectorAll('[data-modal]').forEach(m=>m.remove());toast('Sorry, that size just went out of stock. Please pick another size.');if(ensureAvail(S.cfg)){drawCanvas()}S.sheet='size';$('#sheet').innerHTML=sheetHTML();return}
     if(pp&&pp.alt&&!S.chosen){document.querySelectorAll('[data-modal]').forEach(m=>m.remove());toast('Please choose your original photo or the styled version first.');document.getElementById('canvas')?.scrollIntoView({behavior:'smooth'});return}
     const c=S.cfg,o=opt(c.opt),same=S.cart.find(x=>x.pid===pid&&x.opt===c.opt&&x.orient===c.orient&&x.box===c.box&&x.edge===c.edge&&x.variant===c.variant);
     if(same)same.qty=Math.min(10,same.qty+1);else S.cart.push({pid,opt:c.opt,orient:c.orient,box:c.box,edge:c.edge,variant:c.variant,qty:1,price:retail(o.cost)});
@@ -1092,6 +1110,7 @@ function startGen(styleId,photo,isSample,altPhoto){
   const p={id:'p'+Date.now(),styleId,photo,created:Date.now()};if(isSample)p.sample=true;if(altPhoto&&altPhoto!==photo&&String(altPhoto).length<600000)p.alt=altPhoto;
   if(S.origFile){const f=S.origFile;S.origFile=null;ORIG.put(p.id,f).then(ok=>{if(ok){p.orig=1;save()}})}
   S.portraits.push(p);save();
+  loadAvail(1900); // runs during the 2s cutting animation, so it adds no waiting
   document.querySelectorAll('[data-modal]').forEach(m=>m.remove());
   const d=jigsaw(300,400,7,9);
   modal(`<div data-cutting class="w-full max-w-xs text-center"><div class="relative rounded-xl overflow-hidden border-[3px] border-white shadow-2xl" style="aspect-ratio:3/4"><img src="${photo}" alt="" class="absolute inset-0 w-full h-full object-cover"><svg viewBox="0 0 300 400" preserveAspectRatio="none" class="absolute inset-0 w-full h-full"><path d="${d}" pathLength="1" stroke="rgba(255,255,255,.95)" stroke-width="1.6" fill="none" stroke-dasharray="1" style="animation:drawCut 1.7s ease-out forwards"/></svg></div><p class="mt-4 font-accent font-bold text-white text-xl">Cutting your puzzle…</p></div>`,'z-[95]');
@@ -1273,6 +1292,7 @@ document.addEventListener('click',e=>{
   else if(a==='how'){CW.how=v;cwRender();document.querySelector('[data-cw=how][aria-checked=true]')?.focus()}
   else if(a==='exe'){CW.edit=v;cwRender();document.getElementById('cwEdit')?.focus()}
   else if(a==='go'){
+    loadAvail(1200);
     const pr=(document.getElementById('cwPrompt')?.value??CW.prompt).trim();CW.prompt=pr;
     if(CW.mode==='idea'){if(pr.length<3)return;ST.prompt=pr;openStudio(null,'create');setTimeout(()=>{if(stCanRun())document.querySelector('[data-st="run"]')?.click()},60)}
     else if(CW.photo&&CW.how==='asis'){S.origFile=CW.file||null;startGen('photo',CW.photo)}

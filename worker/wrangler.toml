@@ -6,6 +6,10 @@ preview_urls = false
 # Serve the API from our own domain (needs dreamypuzzles.com on Cloudflare DNS).
 routes = [{ pattern = "api.dreamypuzzles.com", custom_domain = true }]
 
+# ---- Refresh live Printify availability every 5 minutes ----
+[triggers]
+crons = ["*/5 * * * *"]
+
 # ---- Non-secret settings (safe to commit) ----
 [vars]
 # Only these browser origins may call the API. Origin = scheme + host (no path).

@@ -120,11 +120,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700}footer a{col
 (function(){var K='pz_consent',st=null;try{var r=JSON.parse(localStorage.getItem(K)||'null');if(r&&r.v===1&&Date.now()-r.t<180*864e5)st=r}catch(e){}
 if(!st&&navigator.globalPrivacyControl){st={v:1,t:Date.now(),analytics:false,marketing:false,gpc:true};try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
 function clarity(){(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,'clarity','script','zs0wdp9il9');window.clarity('consentv2',{ad_Storage:'denied',analytics_Storage:'granted'})}
-if(st&&st.analytics){clarity();return}
-if(st)return;
+function pixel(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1133455666189413');fbq('track','PageView')}
+function apply(c){if(c.analytics)clarity();if(c.marketing)pixel()}
+if(st){apply(st);return}
 var b=document.createElement('div');b.setAttribute('role','dialog');b.setAttribute('aria-label','Privacy choices');b.className='cc';
-b.innerHTML='<p><b>Your privacy choices.</b> We would like to use analytics (Microsoft Clarity) to see how this site is used. It stays off unless you accept. <a href="/cookies">Cookie Policy</a></p><div><button type="button" data-a="0">Reject all</button><button type="button" data-a="1">Accept all</button></div>';
-b.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(a===null)return;var on=a==='1';try{localStorage.setItem(K,JSON.stringify({v:1,t:Date.now(),analytics:on,marketing:false}))}catch(x){}b.remove();if(on)clarity()});
+b.innerHTML='<p><b>Your privacy choices.</b> We would like to use analytics (Microsoft Clarity) to see how this site is used and advertising measurement (Meta Pixel) to improve our ads. Both stay off unless you accept. <a href="/cookies">Cookie Policy</a></p><div><button type="button" data-a="0">Reject all</button><button type="button" data-a="1">Accept all</button></div>';
+b.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-a');if(a===null)return;var on=a==='1';try{localStorage.setItem(K,JSON.stringify({v:1,t:Date.now(),analytics:on,marketing:on}))}catch(x){}b.remove();if(on)apply({analytics:true,marketing:true})});
 document.body.appendChild(b)})();
 </script>
 </body></html>

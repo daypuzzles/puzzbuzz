@@ -28,7 +28,7 @@ DAILY_ORIG_GLOBAL = "400"      # photo uploads for the whole site per day
 DAILY_CHECKOUT_PER_IP = "30"   # checkout creations per visitor per day
 DAILY_CHECKOUT_GLOBAL = "300"  # checkout creations for the whole site per day
 MAX_UPLOAD_MB = "5"       # max size of an uploaded photo
-MAX_PROMPT_CHARS = "1000"
+MAX_PROMPT_CHARS = "5000"
 
 # ---- Storage for generated images (auto-deleted by a lifecycle rule) ----
 # Image transforms (crop/resize for print artwork). NOT named IMAGES (that is the R2 binding).

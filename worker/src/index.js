@@ -159,7 +159,7 @@ async function verifyTurnstile(env, token, ip, origin, pow) {
 }
 
 function cleanPrompt(env, text, label = 'prompt') {
-  const max = Number(env.MAX_PROMPT_CHARS || 400);
+  const max = Number(env.MAX_PROMPT_CHARS || 5000);
   if (typeof text !== 'string') throw new HttpError(400, 'bad_input', `Missing ${label}.`);
   const t = text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
   if (t.length < 3) throw new HttpError(400, 'bad_input', `Please describe what you want (${label} too short).`);

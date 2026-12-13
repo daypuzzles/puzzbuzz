@@ -207,7 +207,7 @@ details[open]{border-color:rgba(255,183,3,.5)}
 </style>
 </head>
 <body class="font-body text-[#261C17]">
-<div id="app"></div>
+<div id="app"><!--ssr--><div id="ssr" style="max-width:760px;margin:0 auto;padding:88px 20px 40px;font-family:Nunito,system-ui,sans-serif;color:#1B1B3A;line-height:1.6"><h1>Our Family Drawing Custom Jigsaw Puzzle</h1><p>Create a custom Our Family Drawing jigsaw puzzle from your photo. Preview it free, then order the puzzle you love.</p><p><a href="/create">Create your puzzle</a> · <a href="/">DreamyPuzzles home</a></p></div><!--/ssr--></div>
 <div id="overlays"></div>
 <div id="toast" class="fixed z-[100] top-4 sm:top-auto sm:bottom-4 right-4 left-4 sm:left-auto md:max-w-[420px] pointer-events-none"></div>
 
@@ -613,7 +613,7 @@ function cwHTML(){
     if(w.mode==='idea'){
       const v=w.prompt;
       body=`<div class="flex items-center justify-between">${back}</div><h2 id="cwH" tabindex="-1" class="font-display font-bold text-xl sm:text-2xl">Describe your puzzle</h2>
-      <label for="cwPrompt" class="sr-only">Describe your puzzle</label><textarea id="cwPrompt" maxlength="150" rows="3" class="mt-3 w-full border-[3px] border-ink bg-white p-3 text-base" placeholder="Type your idea here…">${escH(v)}</textarea>
+      <label for="cwPrompt" class="sr-only">Describe your puzzle</label><textarea id="cwPrompt" maxlength="1000" rows="3" class="mt-3 w-full border-[3px] border-ink bg-white p-3 text-base" placeholder="Type your idea here…">${escH(v)}</textarea>
       <p class="mt-3 text-sm font-semibold text-ink/70">Examples:</p><div class="flex flex-wrap gap-2 mt-1.5">${IDEAS.map(x=>`<button type="button" data-cw="ex" data-v="${escH(x)}" class="rounded-full border-2 border-ink bg-white px-3.5 py-2 text-sm font-bold hover:bg-gold/30">${escH(x)}</button>`).join('')}</div>
       <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${v.trim().length<3?'disabled':''}>Create my puzzle</button></div>`;
     }else{
@@ -624,12 +624,12 @@ function cwHTML(){
         body=`${head}<div class="mt-3 flex-1 flex items-center justify-center"><div class="h-28 sm:h-56 aspect-[3/4] overflow-hidden border-[3px] border-ink"><img src="${w.photo}" alt="Your photo" class="w-full h-full object-cover"></div></div><p class="text-center text-sm font-semibold opacity-75 mt-2">Your photo becomes a puzzle exactly as it is. No AI, no waiting.</p><div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary">Create My Puzzle</button></div>`;
       }else if(w.how==='words'){
         const ex=['Make the sky a sunset','Add snow falling','Turn it into a watercolor painting'];
-        body=`${head}<label for="cwEdit" class="block font-bold mt-3 mb-1">What should we change?</label><textarea id="cwEdit" maxlength="150" rows="3" class="w-full border-[3px] border-ink bg-white p-3 text-base" placeholder="For example: make the sky a sunset">${escH(w.edit)}</textarea><div class="flex flex-wrap gap-2 mt-2">${ex.map(x=>`<button type="button" data-cw="exe" data-v="${escH(x)}" class="rounded-full border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold hover:bg-gold/30">${escH(x)}</button>`).join('')}</div><div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${w.edit.trim().length<3?'disabled':''}>Create My Puzzle Preview</button></div>`;
+        body=`${head}<label for="cwEdit" class="block font-bold mt-3 mb-1">What should we change?</label><textarea id="cwEdit" maxlength="1000" rows="3" class="w-full border-[3px] border-ink bg-white p-3 text-base" placeholder="For example: make the sky a sunset">${escH(w.edit)}</textarea><div class="flex flex-wrap gap-2 mt-2">${ex.map(x=>`<button type="button" data-cw="exe" data-v="${escH(x)}" class="rounded-full border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold hover:bg-gold/30">${escH(x)}</button>`).join('')}</div><div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${w.edit.trim().length<3?'disabled':''}>Create My Puzzle Preview</button></div>`;
       }else{
         const cats=CW_CATS(),list=STYLES.filter(x=>x.group===w.cat);
         body=`${head}<div role="group" aria-label="Look categories" class="mt-3 flex flex-wrap gap-2">${cats.map(c=>`<button type="button" data-cw="cat" data-v="${c[0]}" aria-pressed="${w.cat===c[0]}" class="cchip !min-h-[40px] !py-1.5">${c[1]}</button>`).join('')}</div>
       <div class="mt-3 flex gap-3 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1">${list.map(st=>`<button type="button" data-cw="style" data-v="${st.id}" aria-pressed="${w.style===st.id}" class="ctile shrink-0 w-20 sm:w-24 text-left ${w.style===st.id?'ring-4 ring-gold':''}"><span class="block aspect-[3/4] overflow-hidden">${cThumb(st)}</span><span class="block px-1.5 py-1.5 font-bold text-sm leading-tight">${escH(st.name)}${w.style===st.id?' ✓':''}</span></button>`).join('')}</div>
-      <label for="cwPrompt" class="block font-bold mt-1 mb-1 text-sm">Anything to add? <span class="font-semibold opacity-60">(optional)</span></label><input id="cwPrompt" maxlength="150" class="w-full border-[3px] border-ink bg-white px-3 h-11 text-base" placeholder="For example: add a rainbow in the sky" value="${escH(w.prompt)}">
+      <label for="cwPrompt" class="block font-bold mt-1 mb-1 text-sm">Anything to add? <span class="font-semibold opacity-60">(optional)</span></label><input id="cwPrompt" maxlength="400" class="w-full border-[3px] border-ink bg-white px-3 h-11 text-base" placeholder="For example: add a rainbow in the sky" value="${escH(w.prompt)}">
       <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${w.style?'':'disabled'}>${w.style?'Create My Puzzle Preview':'Choose A Look To Continue'}</button></div>`;
       }
     }
@@ -1165,7 +1165,7 @@ function studioHTML(){
   let form='';
   if(create){
     form=`<label for="stPrompt" class="block text-sm font-bold mb-1">Describe your puzzle picture</label>
-    <textarea id="stPrompt" maxlength="400" rows="4" placeholder="A little explorer on a space adventure, bright and cheerful" class="${stField}">${escH(ST.prompt)}</textarea>
+    <textarea id="stPrompt" maxlength="1000" rows="4" placeholder="A little explorer on a space adventure, bright and cheerful" class="${stField}">${escH(ST.prompt)}</textarea>
     <div class="flex flex-wrap gap-2 mt-2">${EXAMPLES.map(x=>`<button type="button" data-st="example" data-text="${escH(x)}" class="text-xs rounded-full border border-ink/25 px-3 py-2 hover:border-ink hover:bg-gold/20 text-left">${escH(x)}</button>`).join('')}</div>
     <fieldset class="mt-4"><legend class="text-sm font-bold mb-1">Orientation</legend><div class="flex gap-2">${[['3:4','Portrait'],['4:3','Landscape']].map(a=>`<label class="flex-1 cursor-pointer"><input type="radio" name="stAsp" value="${a[0]}" class="sr-only peer" ${ST.aspect===a[0]?'checked':''}><span class="block text-center rounded-md border-2 border-ink/20 py-2.5 text-sm font-semibold peer-checked:border-ink peer-checked:bg-gold/30 peer-focus-visible:ring-2 peer-focus-visible:ring-gold">${a[1]}</span></label>`).join('')}</div></fieldset>
     <button type="button" data-st="run" class="btn-primary mt-5 disabled:opacity-50 disabled:cursor-not-allowed" ${ST.busy||!stCanRun()?'disabled':''}>Create image</button><p class="text-xs text-muted-brown mt-2 ${stCanRun()?'hidden':''}" data-runhint>Describe your picture to enable this button.</p>`;
@@ -1176,7 +1176,7 @@ function studioHTML(){
     <p class="text-sm font-bold mt-4 mb-1">2. Pick a look <span class="font-normal text-muted-brown">(optional)</span></p>
     <div class="grid grid-cols-3 sm:grid-cols-4 gap-2" role="group" aria-label="Looks">${LOOKS.map(l=>`<button type="button" data-st="look" data-look="${l.id}" aria-pressed="${ST.look===l.id}" class="group relative rounded-md border-2 overflow-hidden text-left min-h-[44px] ${ST.look===l.id?'border-ink ring-2 ring-gold':'border-ink/20 hover:border-ink/60'}"><span class="block aspect-[4/3] relative" style="background:linear-gradient(135deg,${l.c[0]},${l.c[1]})"><img src="/assets/looks/${l.id}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover">${l.tag?'<span class="absolute top-1 left-1 rounded bg-ink text-paper text-[10px] font-bold px-1.5 py-0.5">'+l.tag+'</span>':''}</span><span class="block px-1.5 py-1.5 text-[11px] sm:text-xs font-bold leading-tight bg-white min-h-[2.4rem]">${l.name}</span></button>`).join('')}</div>
     <label for="stInstr" class="block text-sm font-bold mt-4 mb-1">3. Describe the change <span class="font-normal text-muted-brown">(optional if you picked a look)</span></label>
-    <textarea id="stInstr" maxlength="400" rows="3" placeholder="Add a red scarf and make the background a snowy forest" class="${stField}">${escH(ST.instr)}</textarea>
+    <textarea id="stInstr" maxlength="1000" rows="3" placeholder="Add a red scarf and make the background a snowy forest" class="${stField}">${escH(ST.instr)}</textarea>
     <button type="button" data-st="run" class="btn-primary mt-5 disabled:opacity-50 disabled:cursor-not-allowed" ${ST.busy||!stCanRun()?'disabled':''}>Apply changes</button><p class="text-xs text-muted-brown mt-2 ${stCanRun()?'hidden':''}" data-runhint>Add a photo and pick a look or describe a change to enable this button.</p>`;
   }
   const steps=['Sending your request','Creating your image','Adding the finishing details'];

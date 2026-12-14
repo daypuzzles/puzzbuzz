@@ -665,7 +665,7 @@ function cwHTML(){
       }else{
         const cats=CW_CATS(),list=STYLES.filter(x=>x.group===w.cat);
         body=`${head}<div role="group" aria-label="Look categories" class="mt-3 flex flex-wrap gap-2">${cats.map(c=>`<button type="button" data-cw="cat" data-v="${c[0]}" aria-pressed="${w.cat===c[0]}" class="cchip !min-h-[40px] !py-1.5">${c[1]}</button>`).join('')}</div>
-      <div class="mt-3 flex gap-3 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1">${list.map(st=>`<button type="button" data-cw="style" data-v="${st.id}" aria-pressed="${w.style===st.id}" class="ctile shrink-0 w-20 sm:w-24 text-left ${w.style===st.id?'ring-4 ring-gold':''}"><span class="block aspect-[3/4] overflow-hidden">${cThumb(st)}</span><span class="block px-1.5 py-1.5 font-bold text-sm leading-tight">${escH(st.name)}${w.style===st.id?' ✓':''}</span></button>`).join('')}</div>
+      <div id="cwList" class="mt-3 flex gap-3 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1">${list.map(st=>`<button type="button" data-cw="style" data-v="${st.id}" aria-pressed="${w.style===st.id}" class="ctile shrink-0 w-20 sm:w-24 text-left ${w.style===st.id?'ring-4 ring-gold':''}"><span class="block aspect-[3/4] overflow-hidden">${cThumb(st)}</span><span class="block px-1.5 py-1.5 font-bold text-sm leading-tight">${escH(st.name)}${w.style===st.id?' ✓':''}</span></button>`).join('')}</div>
       <label for="cwPrompt" class="block font-bold mt-1 mb-1 text-sm">Anything to add? <span class="font-semibold opacity-60">(optional)</span></label><input id="cwPrompt" maxlength="400" class="w-full border-[3px] border-ink bg-white px-3 h-11 text-base" placeholder="For example: add a rainbow in the sky" value="${escH(w.prompt)}">
       <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${w.style?'':'disabled'}>${w.style?'Create My Puzzle Preview':'Choose A Look To Continue'}</button></div>`;
       }
@@ -673,7 +673,7 @@ function cwHTML(){
   }
   return `<div class="flex items-center justify-center gap-3 mb-2" aria-label="Step ${w.step} of 2">${dots}</div><div class="flex flex-col flex-1">${body}</div>`;
 }
-function cwRender(focus){const el=document.getElementById('cWiz');if(!el)return;el.innerHTML=cwHTML();if(focus)document.getElementById('cwH')?.focus({preventScroll:true})}
+function cwRender(focus){const el=document.getElementById('cWiz');if(!el)return;const keep=document.getElementById('cwList'),sl=keep?keep.scrollLeft:0,sc=keep?CW.cat:null;el.innerHTML=cwHTML();const nl=document.getElementById('cwList');if(nl&&sl&&sc===CW.cat)nl.scrollLeft=sl;if(focus)document.getElementById('cwH')?.focus({preventScroll:true})}
 function viewCreate(kind){
   const fam=kind==='family';
   return `${nav(false)}<div class="pt-16">${promo()}</div><main class="px-4 pt-3 sm:pt-6 pb-4 sm:pb-8 flex flex-col" style="background:#FFF6E5"><div class="max-w-3xl w-full mx-auto flex flex-col">

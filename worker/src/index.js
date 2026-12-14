@@ -80,11 +80,37 @@ async function sha256Hex(text) {
 export const randomId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 const today = () => new Date().toISOString().slice(0, 10);
 
-async function charge(env, name, limit, delta) {
+async function charge(env, name, limit, delta, day = today()) {
   const stub = env.QUOTA.get(env.QUOTA.idFromName(name));
-  const r = await stub.fetch('https://q/', { method: 'POST', body: JSON.stringify({ day: today(), limit, delta }) });
+  const r = await stub.fetch('https://q/', { method: 'POST', body: JSON.stringify({ day, limit, delta }) });
   return r.json();
 }
+
+
+/* ------------------------------------------------------------------ */
+/* Single-use special codes: the cart total drops to MIN_TOTAL (the smallest amount Whop will charge). */
+/* Code = <6 chars id>-<8 chars signature>; the signature is an HMAC of the id under the CODE_SECRET Worker secret, */
+/* so codes are minted offline (tools/mint-code.mjs) and cannot be guessed. Each id can be claimed once, ever. */
+/* ------------------------------------------------------------------ */
+export const MIN_TOTAL = 1.0;
+const CODE_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CODE_RE = /^[A-HJKMNP-Z2-9]{6}-[A-HJKMNP-Z2-9]{8}$/;
+export const looksLikeCode = c => CODE_RE.test(String(c || '').trim().toUpperCase());
+export async function codeSig(secret, id) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('code:' + id)));
+  return [...mac.slice(0, 8)].map(b => CODE_ALPHA[b % CODE_ALPHA.length]).join('');
+}
+// Returns the code id when the signature is valid, else null. If CODE_SECRET is not set the feature is off.
+async function verifyCode(env, raw) {
+  const code = String(raw || '').trim().toUpperCase();
+  if (!env.CODE_SECRET || !CODE_RE.test(code)) return null;
+  const [id, sig] = code.split('-');
+  const want = await codeSig(env.CODE_SECRET, id);
+  let d = 0; for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ sig.charCodeAt(i);
+  return d === 0 ? id : null;
+}
+const codeUsed = async (env, id) => (await charge(env, 'code:' + id, 1, 0, 'once')).used >= 1;
 
 // Daily cap per visitor and for the whole site on a route, so one abuser cannot run up storage or API calls.
 async function capDaily(env, ip, name, perIp, global) {
@@ -239,6 +265,14 @@ async function handleApi(req, env, url, ip) {
   const T = { t0: Date.now() };
   const body = await req.json().catch(() => { throw new HttpError(400, 'bad_input', 'Invalid request.'); });
 
+  if (path === '/api/coupon-check') {
+    await capDaily(env, ip, 'couponchk', 30, 1000); // blocks guessing
+    const id = await verifyCode(env, body.code);
+    if (!id) return json({ ok: false, message: 'That code is not valid.' });
+    if (await codeUsed(env, id)) return json({ ok: false, message: 'That code has already been used.' });
+    return json({ ok: true, label: 'Special price', total: MIN_TOTAL });
+  }
+
   if (path === '/api/checkout') {
     await capDaily(env, ip, 'checkout', Number(env.DAILY_CHECKOUT_PER_IP || 30), Number(env.DAILY_CHECKOUT_GLOBAL || 300));
     return await handleCheckout(env, url, body);
@@ -343,10 +377,19 @@ async function adminPrint(req, env, url) {
 /* Checkout (Whop). Prices are recomputed here; the browser's are ignored. */
 /* ------------------------------------------------------------------ */
 async function handleCheckout(env, url, body) {
-  const priced = priceCart(body.items, body.coupon);
+  const isCode = looksLikeCode(body.coupon);
+  const priced = priceCart(body.items, isCode ? '' : body.coupon);
   if (priced.error) throw new HttpError(400, 'bad_cart', priced.error);
   const av = await getAvailability(env); // null = unknown -> never block a sale because of our own lookup failing
   for (const l of priced.lines) if (isOut(av, l.opt, l.orient)) throw new HttpError(409, 'out_of_stock', 'Sorry, that size is temporarily out of stock. Please go back and choose another size.');
+  let codeId = null;
+  if (isCode) {
+    codeId = await verifyCode(env, body.coupon);
+    if (!codeId) throw new HttpError(400, 'bad_coupon', 'That code is not valid.');
+    if (!(await charge(env, 'code:' + codeId, 1, 1, 'once')).ok) throw new HttpError(400, 'coupon_used', 'That code has already been used.');
+    const total = Math.min(priced.subtotal, MIN_TOTAL);
+    priced.total = total; priced.discount = Math.round((priced.subtotal - total) * 100) / 100; priced.coupon = 'SPECIAL';
+  }
   const orderId = randomId();
   const styles = (Array.isArray(body.items) ? body.items : []).map(i => (/^[a-z0-9-]{1,20}$/.test(String(i && i.style)) ? i.style : 'x'));
   // Photo position chosen in the editor: fx/fy 0-100 (%), z 100-200 (%). Out-of-range or missing = centred, no zoom.
@@ -359,11 +402,12 @@ async function handleCheckout(env, url, body) {
     orderId,
     title: `DreamyPuzzles order ${orderId.slice(0, 8)}`,
     amount: priced.total,
-    metadata: { order_id: orderId, items, srcs, coupon: priced.coupon, subtotal: String(priced.subtotal), discount: String(priced.discount) },
+    metadata: { order_id: orderId, items, srcs, coupon: priced.coupon, subtotal: String(priced.subtotal), discount: String(priced.discount), ...(codeId ? { code_id: codeId } : {}) },
     redirectUrl: `${site}/order-complete?order=${orderId}`,
   });
   if (!r.ok || !r.body.purchase_url) {
     console.error('whop checkout failed', r.status, JSON.stringify(r.body).slice(0, 300));
+    if (codeId) await charge(env, 'code:' + codeId, 1, -1, 'once'); // give the code back: no checkout was created
     throw new HttpError(502, 'upstream', 'Checkout is not available right now. Please try again in a minute.');
   }
   return json({ order: orderId, total: priced.total, subtotal: priced.subtotal, discount: priced.discount, url: r.body.purchase_url });
@@ -412,7 +456,7 @@ async function handleWhopWebhook(req, env) {
       items: items.map((it, i) => ({ ...it, orient: it.orient === 'landscape' ? 'l' : 'p', src: srcs[i] || '' })),
     } });
     console.log('fulfilment started', JSON.stringify({ env: signedBy, order, pay, lines: items.length }));
-    await notify(env, `${signedBy === 'production' ? 'NEW ORDER' : '[TEST] new order'}: $${(charged / 100).toFixed(2)}, ${items.reduce((n, x) => n + x.qty, 0)} puzzle(s)\norder ${order.slice(0, 8)} / payment ${pay}`);
+    await notify(env, `${signedBy === 'production' ? 'NEW ORDER' : '[TEST] new order'}${md.coupon === 'SPECIAL' ? ' (special code)' : ''}: $${(charged / 100).toFixed(2)}, ${items.reduce((n, x) => n + x.qty, 0)} puzzle(s)\norder ${order.slice(0, 8)} / payment ${pay}`);
   } catch (e) {
     if (/already|exists|duplicate/i.test(String(e && e.message))) { console.log('duplicate webhook for order', order); return new Response('ok'); }
     console.error('workflow create failed', e && e.message);

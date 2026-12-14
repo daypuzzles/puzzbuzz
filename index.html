@@ -416,8 +416,9 @@ S.coupon=store.get('pz_k')||'';
 const setCoupon=c=>{S.coupon=c||'';try{c?store.set('pz_k',c):store.del('pz_k')}catch(e){}};
 /* The seasonal sale applies by itself; it only stays off if the visitor removes it. */
 if(new Date()<new Date('2026-12-26T00:00:00')&&!S.coupon&&!store.get('pz_kx')){setCoupon('CHRISTMAS20')}
-const couponOK=()=>{const k=COUPONS[S.coupon];return k&&k.valid()?k:null};
-const cartMath=()=>{const sub=S.cart.reduce((a,x)=>a+x.qty*x.price,0),k=couponOK(),disc=!k?0:k.pct?Math.round(sub*k.pct)/100:S.cart.reduce((a,x)=>{const c=(PRINT[x.opt]||{}).cost;return a+(c==null?0:Math.max(0,Math.round(x.price*100)-(Math.round(c*100)+Math.round((SHIP[x.opt]||0)*100)+Math.round(k.costPlus*100)))*x.qty)},0)/100;return{sub,disc,total:Math.round((sub-disc)*100)/100,k}};
+const CODE_RE=/^[A-HJKMNP-Z2-9]{6}-[A-HJKMNP-Z2-9]{8}$/;
+const couponOK=()=>{if(CODE_RE.test(S.coupon||''))return{special:true,label:'Special price'};const k=COUPONS[S.coupon];return k&&k.valid()?k:null};
+const cartMath=()=>{const sub=S.cart.reduce((a,x)=>a+x.qty*x.price,0),k=couponOK(),disc=!k?0:k.special?Math.max(0,Math.round((sub-1)*100)/100):k.pct?Math.round(sub*k.pct)/100:S.cart.reduce((a,x)=>{const c=(PRINT[x.opt]||{}).cost;return a+(c==null?0:Math.max(0,Math.round(x.price*100)-(Math.round(c*100)+Math.round((SHIP[x.opt]||0)*100)+Math.round(k.costPlus*100)))*x.qty)},0)/100;return{sub,disc,total:Math.round((sub-disc)*100)/100,k}};
 const applyXmas=quiet=>{if(!SEASONAL||couponOK())return;store.del('pz_kx');setCoupon('CHRISTMAS20');if(!quiet)toast('Christmas Sale: 20% off is applied to your cart')};
 const opt=id=>OPTIONS.find(o=>o.id===id)||OPTIONS.find(o=>o.id==='p252'); // retired option ids (saved in older sessions) fall back instead of crashing
 /* Metal tin = Printify's tin product at the same piece count (landscape only). base option -> tin option */
@@ -854,7 +855,7 @@ async function doCheckout(btn){
     PZM.t('InitiateCheckout',{value:cartMath().total,currency:'USD',num_items:S.cart.reduce((a,x)=>a+x.qty,0),content_type:'product'});
     const r=await fetch(API.url+'/api/checkout',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items,coupon:k?S.coupon:''})});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.url){toast(j.message||'Checkout is not available right now. Please try again.');reset();return}
+    if(!r.ok||!j.url){if(j.error==='coupon_used'||j.error==='bad_coupon'){setCoupon('');setOverlay(cartOverlay())}toast(j.message||'Checkout is not available right now. Please try again.');reset();return}
     try{sessionStorage.setItem('pz_pending',j.order);sessionStorage.setItem('pz_total',String(j.total))}catch(e){}
     location.href=j.url;
   }catch(e){toast('We could not reach checkout. Please check your connection and try again.');reset()}
@@ -1080,7 +1081,7 @@ document.addEventListener('click',async e=>{
   else if(a==='closemodal'){t.closest('[data-modal]').remove()}
   else if(a==='popsubmit'){t.closest('[data-modal]').remove();toast('Code sent! (demo)')}
   else if(a==='couponrm'){store.set('pz_kx',1);setCoupon('');setOverlay(cartOverlay())}
-  else if(a==='couponapply'||a==='couponform'){e.preventDefault();const v=(document.getElementById('couponIn')?.value||'').trim().toUpperCase(),k=COUPONS[v];if(k&&k.valid()){store.del('pz_kx');setCoupon(v);setOverlay(cartOverlay());toast(k.label+(k.pct?': '+k.pct+'% off':'')+' applied')}else{const m=document.getElementById('couponMsg');if(m)m.textContent=k?'That code has expired.':'That code is not valid.'}}
+  else if(a==='couponapply'||a==='couponform'){e.preventDefault();const v=(document.getElementById('couponIn')?.value||'').trim().toUpperCase(),k=COUPONS[v];if(CODE_RE.test(v)){const m=document.getElementById('couponMsg');if(m)m.textContent='Checking…';fetch(API.url+'/api/coupon-check',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:v})}).then(r=>r.json()).then(j=>{if(j&&j.ok){store.del('pz_kx');setCoupon(v);setOverlay(cartOverlay());toast('Special price applied')}else{const m2=document.getElementById('couponMsg');if(m2)m2.textContent=(j&&j.message)||'That code is not valid.'}}).catch(()=>{const m2=document.getElementById('couponMsg');if(m2)m2.textContent='Could not check the code. Please try again.'})}else if(k&&k.valid()){store.del('pz_kx');setCoupon(v);setOverlay(cartOverlay());toast(k.label+(k.pct?': '+k.pct+'% off':'')+' applied')}else{const m=document.getElementById('couponMsg');if(m)m.textContent=k?'That code has expired.':'That code is not valid.'}}
   else if(a==='checkout'){doCheckout(t)}
   else if(a==='cookiesettings'){PZC.open()}
   else if(a==='fakelogin'){e.preventDefault()}

@@ -56,6 +56,13 @@ section[id]{scroll-margin-top:4.5rem}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 body{background:#FFF6E5;color:#1B1B3A;font-family:'Nunito',ui-rounded,sans-serif;overflow-x:hidden}
 html{overflow-x:hidden}
+.pz-ft{padding-top:.75rem;padding-bottom:.75rem}
+.pz-ft-in{display:flex;flex-direction:column;gap:.25rem}
+.pz-ft-top{display:flex;align-items:center;justify-content:space-between;gap:.75rem;font-size:13px}
+.pz-ft-logo{zoom:.75}
+.pz-ft-c{display:none}
+.pz-ft-nav{display:flex;flex-wrap:wrap;column-gap:.65rem;font-size:12.5px;line-height:1.7}
+@media (min-width:768px){.pz-ft{padding-top:1rem;padding-bottom:1rem}.pz-ft-in{flex-direction:row;align-items:center;justify-content:space-between;gap:.75rem}.pz-ft-top{justify-content:flex-start;gap:.75rem;font-size:14px;flex-wrap:wrap}.pz-ft-logo{zoom:1}.pz-ft-c{display:inline}.pz-ft-nav{column-gap:1.25rem;font-size:14px;line-height:2}}
 @supports (overflow:clip){body{overflow-x:clip}}
 .btn-primary,.pz-btn,.sec-btn,button[class*="min-h-[44px]"][class*="border-2"]{text-transform:capitalize}
 @media(max-width:639px){.chip.chip-hero{display:none!important}
@@ -505,9 +512,9 @@ function drawer(){
 }
 function footer(){
   const L=[['Support','/support'],['Shipping','/shipping'],['Returns','/returns'],['Terms','/terms'],['Privacy','/privacy'],['Cookies','/cookies'],['Accessibility','/accessibility'],['Puzzle guides','/guides/']];
-  return `<footer class="px-5 py-4 border-t-[3px] border-ink" style="background:#FFF6E5;color:#1B1B3A"><div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><a href="/" class="inline-flex items-center gap-2">${logo()}</a><a href="mailto:${CONTACT}" class="underline">${CONTACT}</a><span class="opacity-70">© ${new Date().getFullYear()} ${BRAND}. All rights reserved.</span></div>
-  <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-0 text-sm font-semibold">${L.map(i=>`<a href="${i[1]}" class="py-1 hover:underline">${i[0]}</a>`).join('')}<button type="button" data-act="cookiesettings" class="py-1 hover:underline font-semibold">Cookie settings</button></nav></div></footer>`;
+  return `<footer class="pz-ft px-5 border-t-[3px] border-ink" style="background:#FFF6E5;color:#1B1B3A"><div class="pz-ft-in max-w-6xl mx-auto">
+  <div class="pz-ft-top"><a href="/" class="pz-ft-logo inline-flex items-center gap-2">${logo()}</a><a href="mailto:${CONTACT}" class="underline">${CONTACT}</a><span class="pz-ft-c opacity-70">© ${new Date().getFullYear()} ${BRAND}. All rights reserved.</span></div>
+  <nav aria-label="Footer" class="pz-ft-nav font-semibold">${L.map(i=>`<a href="${i[1]}" class="hover:underline">${i[0]}</a>`).join('')}<button type="button" data-act="cookiesettings" class="hover:underline font-semibold">Cookie settings</button></nav></div></footer>`;
 }
 const TRUST=[['eye','Free preview'],['truck','Free shipping'],['star','Premium quality']];
 const trustRow=(c='')=>`<ul class="flex flex-wrap gap-x-6 gap-y-2 ${c}">${TRUST.map(t=>`<li class="flex items-center gap-2 text-sm sm:text-base font-bold whitespace-nowrap"><span aria-hidden="true">${ic(t[0],'w-5 h-5')}</span>${t[1]}</li>`).join('')}</ul>`;

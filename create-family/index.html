@@ -207,7 +207,7 @@ details[open]{border-color:rgba(255,183,3,.5)}
 </style>
 </head>
 <body class="font-body text-[#261C17]">
-<div id="app"><!--ssr--><div id="ssr" style="max-width:760px;margin:0 auto;padding:88px 20px 40px;font-family:Nunito,system-ui,sans-serif;color:#1B1B3A;line-height:1.6"><h1>Create a Custom Family Puzzle</h1><p>Make a custom jigsaw puzzle from your family and kids' photos. Pick a style, preview it free, and order when you love it.</p><ul><li><a href="/style/fam">Classic Family Portrait jigsaw puzzle</a></li><li><a href="/style/cartoon">Our Family Drawing jigsaw puzzle</a></li><li><a href="/style/hero">Superhero Family jigsaw puzzle</a></li><li><a href="/style/story">Sunset Picnic Family jigsaw puzzle</a></li><li><a href="/style/golden">Golden Hour Family jigsaw puzzle</a></li><li><a href="/style/explore">Little Explorer jigsaw puzzle</a></li><li><a href="/style/rainbow">Rainbow Drawing jigsaw puzzle</a></li><li><a href="/style/balloon">Birthday Balloons jigsaw puzzle</a></li><li><a href="/style/dino">Dino Adventure jigsaw puzzle</a></li><li><a href="/style/pirate">Pirate Adventure jigsaw puzzle</a></li><li><a href="/style/royal">Royal Portrait jigsaw puzzle</a></li><li><a href="/style/popart">Puppy Drawing jigsaw puzzle</a></li><li><a href="/style/whisk">Pastel Whiskers jigsaw puzzle</a></li><li><a href="/style/cozy">Cozy Close-Up jigsaw puzzle</a></li><li><a href="/style/sketch">Kitty Drawing jigsaw puzzle</a></li><li><a href="/style/bathtub">Bubble Bath Pup jigsaw puzzle</a></li><li><a href="/style/santapaws">Santa Paws jigsaw puzzle</a></li><li><a href="/style/xfam">Cozy Christmas Family jigsaw puzzle</a></li><li><a href="/style/snowkid">Snowman Drawing jigsaw puzzle</a></li><li><a href="/style/reindeer">Reindeer Kitty jigsaw puzzle</a></li><li><a href="/style/tree">Christmas Morning jigsaw puzzle</a></li></ul><p><a href="/">DreamyPuzzles home</a> · <a href="/create">Create your puzzle</a></p></div><!--/ssr--></div>
+<div id="app"><!--ssr--><div id="ssr" style="max-width:760px;margin:0 auto;padding:88px 20px 40px;font-family:Nunito,system-ui,sans-serif;color:#1B1B3A;line-height:1.6"><h1>Create a Custom Family Puzzle</h1><p>Make a custom jigsaw puzzle from your family and kids' photos. Pick a style, preview it free, and order when you love it.</p><ul><li><a href="/style/fam">Classic Family Portrait jigsaw puzzle</a></li><li><a href="/style/cartoon">Our Family Drawing jigsaw puzzle</a></li><li><a href="/style/hero">Superhero Family jigsaw puzzle</a></li><li><a href="/style/story">Sunset Picnic Family jigsaw puzzle</a></li><li><a href="/style/golden">Golden Hour Family jigsaw puzzle</a></li><li><a href="/style/royalfam">Royal Family Portrait jigsaw puzzle</a></li><li><a href="/style/castle">Storybook Castle jigsaw puzzle</a></li><li><a href="/style/safari">Safari Adventure jigsaw puzzle</a></li><li><a href="/style/explore">Little Explorer jigsaw puzzle</a></li><li><a href="/style/rainbow">Rainbow Drawing jigsaw puzzle</a></li><li><a href="/style/balloon">Birthday Balloons jigsaw puzzle</a></li><li><a href="/style/dino">Dino Adventure jigsaw puzzle</a></li><li><a href="/style/pirate">Pirate Adventure jigsaw puzzle</a></li><li><a href="/style/herokids">Superhero Kids jigsaw puzzle</a></li><li><a href="/style/royalkids">Royal Kids jigsaw puzzle</a></li><li><a href="/style/space">Space Adventure jigsaw puzzle</a></li><li><a href="/style/royal">Royal Portrait jigsaw puzzle</a></li><li><a href="/style/popart">Puppy Drawing jigsaw puzzle</a></li><li><a href="/style/whisk">Pastel Whiskers jigsaw puzzle</a></li><li><a href="/style/cozy">Cozy Close-Up jigsaw puzzle</a></li><li><a href="/style/sketch">Kitty Drawing jigsaw puzzle</a></li><li><a href="/style/bathtub">Bubble Bath Pup jigsaw puzzle</a></li><li><a href="/style/heropet">Superhero Pet jigsaw puzzle</a></li><li><a href="/style/chefpet">Chef / Baker Pet jigsaw puzzle</a></li><li><a href="/style/hotdog">Hot Dog Costume jigsaw puzzle</a></li><li><a href="/style/nyfire">Rooftop Fireworks jigsaw puzzle</a></li><li><a href="/style/nygold">Gold &amp; Glitter Party jigsaw puzzle</a></li><li><a href="/style/nyroar">Roaring ’27 jigsaw puzzle</a></li><li><a href="/style/nytime">Time Travelers 2027 jigsaw puzzle</a></li><li><a href="/style/santapaws">Santa Paws jigsaw puzzle</a></li><li><a href="/style/xfam">Cozy Christmas Family jigsaw puzzle</a></li><li><a href="/style/snowkid">Snowman Drawing jigsaw puzzle</a></li><li><a href="/style/reindeer">Reindeer Kitty jigsaw puzzle</a></li><li><a href="/style/tree">Christmas Morning jigsaw puzzle</a></li><li><a href="/style/xpalace">Royal Christmas Palace jigsaw puzzle</a></li><li><a href="/style/xelves">Santa’s Workshop Elves jigsaw puzzle</a></li><li><a href="/style/xfairy">Winter Fairytale jigsaw puzzle</a></li><li><a href="/style/xglobe">Snow Globe jigsaw puzzle</a></li><li><a href="/style/xsleigh">Santa’s Sleigh Ride jigsaw puzzle</a></li><li><a href="/style/xginger">Gingerbread Wonderland jigsaw puzzle</a></li></ul><p><a href="/">DreamyPuzzles home</a> · <a href="/create">Create your puzzle</a></p></div><!--/ssr--></div>
 <div id="overlays"></div>
 <div id="toast" class="fixed z-[100] top-4 sm:top-auto sm:bottom-4 right-4 left-4 sm:left-auto md:max-w-[420px] pointer-events-none"></div>
 
@@ -289,12 +289,20 @@ const STYLES = [
   { id:'hero',    group:'family',name:'Superhero Family',     motif:'family', xmas:false, p:P('#1e3a8a','#dc2626','#f1c27d','#facc15','#ffffff') },
   { id:'story',   group:'family',name:'Sunset Picnic Family',     motif:'family', xmas:false, p:P('#c7e8d0','#fbe7c6','#f1c27d','#8a5a2b','#c2410c') },
   { id:'golden',  group:'family',name:'Golden Hour Family',   motif:'family', xmas:false, p:P('#fcd9a0','#f4a261','#f1c27d','#7a5030','#e76f51') },
+  // Family (more)
+  { id:'royalfam', group:'family',name:'Royal Family Portrait', motif:'family', xmas:false, p:P('#2a1a14','#7f1d1d','#f1c27d','#d4af37','#ffffff') },
+  { id:'castle',   group:'family',name:'Storybook Castle', motif:'family', xmas:false, p:P('#bae6fd','#e9d5ff','#f1c27d','#16a34a','#f472b6') },
+  { id:'safari',   group:'family',name:'Safari Adventure', motif:'family', xmas:false, p:P('#f59e0b','#78350f','#f1c27d','#16a34a','#fde68a') },
   // Kids
   { id:'explore', group:'kids',  name:'Little Explorer',      motif:'rocket', xmas:false, p:P('#1e1b4b','#4338ca','#f87171','#fde68a','#ffffff') },
   { id:'rainbow', group:'drawings',  name:'Rainbow Drawing',       motif:'rainbow',xmas:false, p:P('#bae6fd','#fef3c7','#f87171','#34d399','#fbbf24') },
   { id:'balloon', group:'kids',  name:'Birthday Balloons',    motif:'kid',    xmas:false, p:P('#fde68a','#fbcfe8','#f1c27d','#ef4444','#3b82f6') },
   { id:'dino',    group:'kids',  name:'Dino Adventure',       motif:'dino',   xmas:false, p:P('#bbf7d0','#fef9c3','#22c55e','#166534','#fb923c') },
   { id:'pirate',  group:'kids',  name:'Pirate Adventure',     motif:'kid',    xmas:false, p:P('#7dd3fc','#1e3a8a','#f1c27d','#dc2626','#facc15') },
+  // Kids (more)
+  { id:'herokids', group:'kids',name:'Superhero Kids', motif:'kid', xmas:false, p:P('#1e3a8a','#dc2626','#f1c27d','#facc15','#ffffff') },
+  { id:'royalkids',group:'kids',name:'Royal Kids', motif:'kid', xmas:false, p:P('#c7d2fe','#fbcfe8','#f1c27d','#d4af37','#1e3a8a') },
+  { id:'space',    group:'kids',name:'Space Adventure', motif:'kid', xmas:false, p:P('#1e1b4b','#4338ca','#f87171','#fde68a','#ffffff') },
   // Pets
   { id:'royal',   group:'pets',  name:'Royal Portrait',       motif:'dog',  xmas:false, p:P('#3b2a55','#6b4a8f','#c8955b','#8a5a2b','#ffd54f') },
   { id:'popart',  group:'drawings',  name:'Puppy Drawing',          motif:'dog',  xmas:false, p:P('#ff4d6d','#ffb703','#fff3d6','#1f1a14','#00b4d8') },
@@ -302,18 +310,34 @@ const STYLES = [
   { id:'cozy',    group:'pets',  name:'Cozy Close-Up',        motif:'dog',  xmas:false, p:P('#f3e3cf','#d9b48a','#b97c43','#6b4423','#fff') },
   { id:'sketch',  group:'drawings',  name:'Kitty Drawing',    motif:'cat',  xmas:false, p:P('#f4f1ea','#dcd6c9','#9a948a','#4a463f','#fff') },
   { id:'bathtub', group:'pets',  name:'Bubble Bath Pup',      motif:'dog',  xmas:false, p:P('#a9e4ef','#eaf9fc','#d9a35f','#7a5030','#ffffff') },
+  // Pets (more)
+  { id:'heropet',  group:'pets',name:'Superhero Pet', motif:'dog', xmas:false, p:P('#1e3a8a','#dc2626','#c8955b','#facc15','#ffffff') },
+  { id:'chefpet',  group:'pets',name:'Chef / Baker Pet', motif:'dog', xmas:false, p:P('#fef3c7','#fde68a','#c8955b','#ffffff','#b45309') },
+  { id:'hotdog',   group:'pets',name:'Hot Dog Costume', motif:'dog', xmas:false, p:P('#fde047','#ef4444','#c8955b','#b45309','#ffffff') },
+  // New Year 2027
+  { id:'nyfire',   group:'newyear',name:'Rooftop Fireworks', motif:'family', xmas:false, p:P('#0f172a','#facc15','#f1c27d','#ef4444','#38bdf8') },
+  { id:'nygold',   group:'newyear',name:'Gold & Glitter Party', motif:'family', xmas:false, p:P('#1c1917','#d4af37','#f1c27d','#fde68a','#ffffff') },
+  { id:'nyroar',   group:'newyear',name:'Roaring ’27', motif:'family', xmas:false, p:P('#111827','#b8860b','#f1c27d','#fde68a','#ffffff') },
+  { id:'nytime',   group:'newyear',name:'Time Travelers 2027', motif:'family', xmas:false, p:P('#1e1b4b','#22d3ee','#f1c27d','#a78bfa','#ffffff') },
   // Christmas
   { id:'santapaws',group:'xmas', name:'Santa Paws',           motif:'dog',  xmas:true,  hat:true, p:P('#7f1d1d','#b91c1c','#d9a35f','#7a5030','#ffffff') },
   { id:'xfam',    group:'xmas',  name:'Cozy Christmas Family',motif:'family', xmas:true, p:P('#14532d','#166534','#f1c27d','#dc2626','#fde047') },
   { id:'snowkid', group:'drawings',  name:'Snowman Drawing',         motif:'snowman',xmas:true, p:P('#93c5fd','#e0f2fe','#ffffff','#dc2626','#f97316') },
   { id:'reindeer',group:'xmas',  name:'Reindeer Kitty',       motif:'cat',  xmas:true,  hat:true, p:P('#0f3d2e','#14532d','#d6a05a','#7a5030','#ffffff') },
   { id:'tree',    group:'xmas',  name:'Christmas Morning',    motif:'tree', xmas:true,  p:P('#1e293b','#334155','#16a34a','#ef4444','#fde047') },
+  { id:'xpalace',  group:'xmas',name:'Royal Christmas Palace', motif:'family', xmas:true, p:P('#7f1d1d','#1e3a8a','#f1c27d','#d4af37','#ffffff') },
+  { id:'xelves',   group:'xmas',name:'Santa’s Workshop Elves', motif:'family', xmas:true, p:P('#166534','#b91c1c','#f1c27d','#8a5a2b','#fde047') },
+  { id:'xfairy',   group:'xmas',name:'Winter Fairytale', motif:'family', xmas:true, p:P('#0f172a','#38bdf8','#f1c27d','#a5f3fc','#ffffff') },
+  { id:'xglobe',   group:'xmas',name:'Snow Globe', motif:'family', xmas:true, p:P('#7f1d1d','#e0f2fe','#f1c27d','#166534','#fde047') },
+  { id:'xsleigh',  group:'xmas',name:'Santa’s Sleigh Ride', motif:'family', xmas:true, p:P('#0f172a','#7f1d1d','#f1c27d','#fde047','#ffffff') },
+  { id:'xginger',  group:'xmas',name:'Gingerbread Wonderland', motif:'family', xmas:true, p:P('#b45309','#fbcfe8','#f1c27d','#dc2626','#ffffff') },
 ];
 const GROUPS = {
   pets:   { title:'Pet Puzzles',     sub:'Your best friend, in a thousand pieces.',  thumb:'dog' },
   family: { title:'Family Puzzles',  sub:'Everyone you love, one piece at a time.',  thumb:'family' },
   kids:   { title:'Kids’ Puzzles',   sub:'Chunky pieces, big smiles.',               thumb:'kid' },
   xmas:   { title:'Christmas Puzzles', sub:'Festive seasonal designs.', thumb:'tree' },
+  newyear:{ title:'New Year 2027 Puzzles', sub:'Welcome 2027 with a puzzle to remember.', thumb:'family' },
   drawings:{ title:'Your Kids’ Drawings', sub:'Upload a photo of their artwork and we turn it into a puzzle.', thumb:'kid' },
 };
 
@@ -336,7 +360,7 @@ const HAT = `<path d="M96 108q54-86 108-6q-54-22-108 6z" fill="#dc2626"/><circle
 function snowSvg(n=26,seed=3){let s='';for(let i=0;i<n;i++){const x=(i*97+seed*31)%100,y=(i*53+seed*17)%100,r=.6+((i*7)%5)/4;s+=`<circle cx="${x}%" cy="${y}%" r="${r}" fill="#fff" opacity=".8"/>`}return s}
 
 // 14 of 20 styles (70%) use AI-generated photographs (Bria Fibo 2) stored in assets/<id>-p.jpg (portrait) and -l.jpg (landscape)
-const REAL=new Set(['royal','whisk','cozy','bathtub','fam','hero','story','explore','balloon','dino','santapaws','xfam','reindeer','tree','pirate','golden']);
+const REAL=new Set(['royal','whisk','cozy','bathtub','fam','hero','story','explore','balloon','dino','santapaws','xfam','reindeer','tree','pirate','golden','xpalace','xelves','xfairy','xglobe','xsleigh','xginger','nyfire','nygold','nyroar','nytime','royalfam','castle','safari','herokids','royalkids','space','heropet','chefpet','hotdog']);
 function realArt(style,w,h,variant){
   const src=`${ASSETS}${style.id}-${w>h?"l":"p"}.webp`, cx=w/2, cy=h/2;
   const tf=variant%3===1?`translate(${w} 0) scale(-1 1)`:variant%3===2?`translate(${cx} ${cy}) scale(1.28) translate(${-cx} ${-cy})`:'';
@@ -453,6 +477,7 @@ const stars=`<div class="flex gap-0.5 text-gold mb-4">${ic('star','w-5 h-5').rep
 const snowfall=()=>'';
 const _snowOld=()=>[...Array(20)].map((_,i)=>`<span class="snowflake" style="left:${(i*53)%100}%;animation-delay:${(i%7)*.45}s">❄</span>`).join('');
 const SEASONAL=new Date()<new Date('2026-12-26T00:00:00');
+const NYSEASON=new Date()<new Date('2027-01-15T00:00:00');
 const promo=(extra='')=>!SEASONAL?'':`<a href="/create" data-promo="christmas" class="block w-full bg-[#9E1F24] text-white ${extra}"><div class="flex items-center justify-center gap-2 py-2 px-3 text-xs sm:text-sm text-center"><span class="uppercase tracking-[0.12em] font-semibold">Christmas Sale</span><span class="text-white/40" aria-hidden="true">|</span><span><span class="font-bold">20% off</span> custom puzzles, applied automatically</span></div></a>`;
 
 function nav(home){
@@ -529,7 +554,7 @@ function viewHome(){
   const filters=[['all','All'],...(SEASONAL?[['xmas','Christmas']]:[]),['family','Family'],['kids','Kids'],['pets','Pets'],['drawings','Kids’ drawings']];
   const boxCards=[...STYLES.filter(x=>SEASONAL&&x.group==='xmas'),...STYLES.filter(x=>!(SEASONAL&&x.group==='xmas'))].map((st,i)=>`<a href="/style/${st.id}" data-g="${st.group}" class="tilt group block"><div class="card3 p-2.5">${puzzleHTML(styleArt(st,{variant:0}),{pc:[110,252,520,1014][i%4],box:['black','white','kraft','tin'][i%4],edge:1,cap:9,emb:i%2===0,cls:'w-full'})}</div><div class="flex items-center justify-between gap-2 mt-3 px-1"><h3 class="font-display font-semibold text-lg truncate">${st.name}</h3><span class="chip !py-0.5 !text-[11px] shrink-0">${money(retail(8.38))}+</span></div></a>`).join('');
   const shelfCard=(st,i)=>`<a href="/style/${st.id}" class="tilt group block"><div class="card3 p-2.5">${puzzleHTML(styleArt(st,{variant:0}),{pc:[110,252,520,1014][i%4],box:['black','white','kraft','tin'][i%4],edge:1,cap:9,emb:i%2===0,cls:'w-full'})}</div><div class="mt-3 text-center font-display font-bold text-lg leading-tight">${st.name}</div></a>`;
-  const shelfTabs=[['kids','Kids'],...(SEASONAL?[['xmas','Christmas']]:[]),['family','Family'],['pets','Pets'],['free','Freestyle']];
+  const shelfTabs=[['kids','Kids'],...(SEASONAL?[['xmas','Christmas']]:[]),...(NYSEASON?[['newyear','New Year 2027']]:[]),['family','Family'],['pets','Pets'],['free','Freestyle']];
   const IDEA_TXT='A corgi astronaut floating in space';
   const freePanel=`<div class="max-w-3xl mx-auto"><div id="fsDemo" class="card3 bg-white p-4 sm:p-6 grid sm:grid-cols-[1fr_.8fr] gap-5 items-center" aria-label="Animated example: describe any idea and get a puzzle picture">
     <div class="space-y-3"><div id="fsCard" class="rounded-xl border-[3px] border-ink p-3 flex items-center gap-3 transition-all" style="background:#FFF6E5"><span class="w-10 h-10 rounded-full bg-gold border-2 border-ink flex items-center justify-center text-xl" aria-hidden="true">✦</span><span class="font-display font-bold text-lg">My own idea</span></div>
@@ -597,8 +622,8 @@ function productCard(p,i){
 
 function cThumb(st){return REAL.has(st.id)?pimg(st.id):motifArt(st,{w:300,h:400})}
 const IDEAS=['A little explorer on a space adventure','A family as a watercolor painting','Safari','Birthday party','Pop art','Astronaut','Christmas with Santa'];
-const CW={step:1,mode:null,photo:null,style:null,cat:'kids',prompt:'',how:'asis',edit:''};
-const CW_CATS=()=>[['kids','Kids'],...(SEASONAL?[['xmas','Christmas']]:[]),['family','Family'],['pets','Pets']];
+const CW={step:1,mode:null,photo:null,style:null,cat:SEASONAL?'xmas':'kids',prompt:'',how:'look',edit:''};
+const CW_CATS=()=>[['kids','Kids'],...(SEASONAL?[['xmas','Christmas']]:[]),...(NYSEASON?[['newyear','New Year 2027']]:[]),['family','Family'],['pets','Pets']];
 function cwHTML(){
   const w=CW, dots=[1,2].map(n=>`<span class="flex items-center gap-2 font-bold ${w.step===n?'text-ink':'opacity-50'}"><span class="w-8 h-8 rounded-full border-2 border-ink flex items-center justify-center ${w.step===n?'bg-gold':'bg-white'}" aria-hidden="true">${n}</span><span class="hidden sm:inline">${n===1?'Your photo or idea':'Style and details'}</span></span>`).join('<span class="w-8 h-0.5 bg-ink/30" aria-hidden="true"></span>');
   let body='';
@@ -618,7 +643,7 @@ function cwHTML(){
       <p class="mt-3 text-sm font-semibold text-ink/70">Examples:</p><div class="flex flex-wrap gap-2 mt-1.5">${IDEAS.map(x=>`<button type="button" data-cw="ex" data-v="${escH(x)}" class="rounded-full border-2 border-ink bg-white px-3.5 py-2 text-sm font-bold hover:bg-gold/30">${escH(x)}</button>`).join('')}</div>
       <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${v.trim().length<3?'disabled':''}>Create my puzzle</button></div>`;
     }else{
-      const hows=[['asis','Use my photo','No AI'],['words','Edit with words','Describe edits'],['look','Ready-made look','Pick a theme']];
+      const hows=[['look','Ready-made look','Pick a theme'],['words','Edit with words','Describe edits'],['asis','Use my photo','No AI']];
       const tabs=`<div role="radiogroup" aria-label="How to create your puzzle" class="mt-2 grid grid-cols-3 gap-2">${hows.map(h=>`<button type="button" role="radio" aria-checked="${w.how===h[0]}" data-cw="how" data-v="${h[0]}" class="rounded-xl border-2 px-1.5 py-2 text-center leading-tight ${w.how===h[0]?'border-ink bg-gold':'border-ink/30 bg-white'}"><span class="block text-[13px] sm:text-sm font-bold">${h[1]}</span><span class="block text-[11px] font-semibold opacity-70 cw-sub">${h[2]}</span></button>`).join('')}</div>`;
       const head=`<div class="flex items-center justify-between gap-3">${back}<span class="w-10 aspect-[3/4] overflow-hidden border-2 border-ink shrink-0"><img src="${w.photo}" alt="Your photo" class="w-full h-full object-cover"></span></div><h2 id="cwH" tabindex="-1" class="font-display font-bold text-xl sm:text-2xl cw-h">What should we do with your photo?</h2>${tabs}`;
       if(w.how==='asis'){
@@ -1104,7 +1129,7 @@ function downscale(src,cb,fail){const im=new Image();im.onerror=()=>fail&&fail()
 function sampleDataURL(styleId){const st=STYLES.find(s=>s.id===styleId),base={...st,xmas:false,hat:false,noImg:true,p:P('#f3ecdf','#e0d3ba',st.p.a,st.p.b,st.p.c)};const svg=motifArt(base,{w:600,h:600}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" ');return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
 /* Style funnel: the photo goes to the server, which restyles it with that style's stored recipe (built from Bria VGL).
    AI_STYLES lists the styles that have a recipe (kept in sync by tools/sync_styles.py). Others use the photo as-is. */
-const AI_STYLES=new Set(['balloon', 'bathtub', 'cozy', 'dino', 'explore', 'fam', 'golden', 'hero', 'pirate', 'reindeer', 'royal', 'santapaws', 'story', 'tree', 'whisk', 'xfam']);
+const AI_STYLES=new Set(['balloon', 'bathtub', 'castle', 'chefpet', 'cozy', 'dino', 'explore', 'fam', 'golden', 'hero', 'herokids', 'heropet', 'hotdog', 'nyfire', 'nygold', 'nyroar', 'nytime', 'pirate', 'reindeer', 'royal', 'royalfam', 'royalkids', 'safari', 'santapaws', 'space', 'story', 'tree', 'ugly', 'whisk', 'xelves', 'xfairy', 'xfam', 'xginger', 'xglobe', 'xpalace', 'xsleigh']);
 /* Estimated progress: eases toward 95% so it never reads 100% before the result arrives. */
 const pctAt=sec=>Math.min(95,Math.round(95*(1-Math.exp(-sec/12))));
 function styleModal(inner){document.querySelectorAll('[data-styling]').forEach(m=>m.closest('[data-modal]')?.remove());modal(`<div data-styling class="bg-paper rounded-lg border-[3px] border-ink max-w-sm w-full p-6 text-center" role="status" aria-live="polite">${inner}<div id="tsBox" class="mt-2"></div></div>`,'z-[85]')}

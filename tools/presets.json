@@ -1,0 +1,135 @@
+[
+ {
+  "id": "xpalace",
+  "group": "xmas",
+  "name": "Royal Christmas Palace",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions, poses and number of people. Do not add or remove anyone. Dress each man as a king in a royal blue velvet robe with white fur trim and gold embroidery and a gold crown; each woman as a queen in a deep red velvet cape with white fur trim and a jeweled gold crown; each girl in an ivory and gold princess gown with a small tiara; each boy as a prince in a blue velvet capelet with white fur trim and a small gold crown. Crowns and tiaras are sized naturally and rest firmly on the head. Replace the background with a grand palace hall at Christmas: tall arched windows with snow outside, a crystal chandelier, gold-framed paintings, festive garlands and a large decorated Christmas tree with gold and red ornaments. Warm golden festive light, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "xelves",
+  "group": "xmas",
+  "name": "Santa’s Workshop Elves",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally standing together around a wooden toy workbench, close like a family portrait, in the same left-to-right order, facing the camera. Give everyone small subtle pointy elf ears peeking from under their hats or hair. Dress each woman in a red velvet dress with white fur trim and a red elf hat; each man in a green tunic with a brown leather workshop apron and a green elf hat; each girl in a red-and-green elf dress with a candy-cane striped collar, red-and-white striped stockings and a pointy hat with a bell; each boy in green overalls with red suspenders, striped stockings and a pointy hat with a bell. Replace the background with a cozy North Pole toy workshop: shelves of handmade toys, rocking horses, wrapped presents, candy canes, glowing lanterns and a frosty window with snow. Camera slightly zoomed out to show the workshop. Warm lantern light, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "xfairy",
+  "group": "xmas",
+  "name": "Winter Fairytale",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally standing together in a snowy forest clearing, close like a family portrait, in the same left-to-right order, facing the camera. Dress each woman as an ice fairy in a shimmering icy-blue gown with glowing frosty wings and a crystal tiara; each man as a winter forest guardian in a heavy brown fur-trimmed cloak with silver clasps; each girl as a snow princess in a light blue dress with a white fur-trimmed capelet and a small silver tiara, no wings; each boy as a young forest ranger in a hooded fur vest over a green tunic with a small glowing lantern on his belt. Replace the background with an enchanted snowy forest at night: snow-laden pines, glowing lanterns, a cozy lit cabin, a white fox and a reindeer, falling snowflakes and a green and purple aurora. Warm lantern glow on the faces, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "xglobe",
+  "group": "xmas",
+  "name": "Snow Globe",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Place everyone together standing inside a large glass snow globe, on a snowy hill above a miniature winter village with little pine trees and swirling snowflakes, in the same left-to-right order, facing the camera, smaller like figures in a globe but with faces clearly readable. Dress everyone in cozy winter clothes: knit Christmas sweaters, scarves and warm jackets in red, cream and green, each person different. The snow globe has an ornate red and gold base with holly and stands on a fireplace mantel, filling about two thirds of the image, in a warm living room with a lit Christmas tree, stockings, garlands and candles visible around it. Warm holiday light with sparkling reflections on the glass, photorealistic, rich detail everywhere, room clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "xsleigh",
+  "group": "xmas",
+  "name": "Santa’s Sleigh Ride",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Seat everyone together in Santa's red and gold wooden sleigh under a plaid blanket, in the same left-to-right order, facing the camera, faces large and clear. Dress everyone in warm winter coats, knit beanies, scarves and gloves in red, green and cream, each person different. The sleigh flies toward the viewer at a three-quarter angle; ahead of it on the left and further away, a team of reindeer pulls it forward on clearly visible reins. Background: a night sky with a big full moon, stars and the Milky Way between layered moonlit clouds with silver edges, no aurora, above a snowy village with glowing windows. Magical moonlight with warm lantern glow on the faces, photorealistic, rich detail everywhere, sky and village clearly detailed, no text."
+ },
+ {
+  "id": "xginger",
+  "group": "xmas",
+  "name": "Gingerbread Wonderland",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally standing together on a frosted cookie path, close to each other like a family portrait, in the same left-to-right order, facing the camera. Dress each man in a gingerbread baker's apron over a red-and-white striped sweater with a tall white chef hat; each woman in a red dress with a candy-cane striped apron; each girl in a pink and white candy-striped dress with a lollipop-patterned cardigan; each boy in a green sweater with gingerbread-man patches and a small baker's hat. Replace the background with a magical gingerbread village: giant gingerbread houses with white icing and gumdrops, candy-cane lamp posts, lollipop trees, peppermint swirls, sugar snow and glowing windows. Warm, sweet, cozy light, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "nyfire",
+  "group": "newyear",
+  "name": "Rooftop Fireworks",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally standing together close on a city rooftop terrace, in the same left-to-right order, facing the camera. Dress each man in a dark tailored suit or dinner jacket with a bow tie; each woman in an elegant sparkling evening dress; each girl in a glittery party dress; each boy in a smart shirt with a bow tie and waistcoat. Everyone holds a sparkler or a glass of sparkling juice. Replace the background with a night city skyline with glowing windows and bright colourful fireworks bursting across the sky, string lights on the terrace, a big glowing 2027 sign. Warm party light on the faces, photorealistic, rich detail everywhere, skyline and fireworks clearly detailed, no other text."
+ },
+ {
+  "id": "nygold",
+  "group": "newyear",
+  "name": "Gold & Glitter Party",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally standing together close, in the same left-to-right order, facing the camera, celebrating. Dress each man in a black suit with a gold tie; each woman in a sparkling gold sequin dress; each girl in a gold glitter dress with a sparkly headband; each boy in a black waistcoat with a gold bow tie. Everyone wears a small shiny party hat or tiara. Replace the background with a glamorous party room: huge gold and black balloons spelling 2027, gold confetti and streamers falling in the air, string lights, a table with sparkling drinks and a glittering cake. Warm golden light on the faces, photorealistic, rich detail everywhere, background clearly detailed (not blurred)."
+ },
+ {
+  "id": "nyroar",
+  "group": "newyear",
+  "name": "Roaring ’27",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally standing together in an elegant group, in the same left-to-right order, facing the camera. Dress each man in a 1920s black pinstripe suit with a bow tie and a fedora or slicked look; each woman in a 1920s beaded flapper dress with a sparkly headband, long pearl necklace and feather; each girl in a beaded flapper dress with a headband; each boy in a small suit with suspenders and a bow tie. Replace the background with a grand art deco ballroom in black and gold: geometric gold patterns, a sweeping staircase, chandeliers, champagne towers, gold and black balloons and a 2027 sign. Warm golden light, photorealistic, rich detail everywhere, background clearly detailed (not blurred)."
+ },
+ {
+  "id": "nytime",
+  "group": "newyear",
+  "name": "Time Travelers 2027",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally standing together in the same left-to-right order, facing the camera, stepping forward through a glowing round clock portal. Dress everyone in stylish futuristic silver and white outfits with glowing neon blue and violet trim, each person different. Replace the background with a swirling time tunnel of light: a huge glowing clock face with golden numerals around them, floating light particles, a futuristic glowing city skyline in the distance and a glowing 2027. Cool blue and violet glow with warm light on the faces, photorealistic, rich detail everywhere, background clearly detailed (not blurred)."
+ },
+ {
+  "id": "royalfam",
+  "group": "family",
+  "name": "Royal Family Portrait",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally seated and standing together like a formal royal family portrait, in the same left-to-right order, facing the camera. Dress each man as a king in a deep blue velvet robe with white ermine fur trim, gold embroidery and a gold crown; each woman as a queen in a deep red velvet gown with white fur trim and a jeweled crown; each girl as a princess in an ivory and gold gown with a small tiara; each boy as a prince in a blue velvet capelet with a small gold crown. Crowns sit naturally and firmly on the head. Replace the background with a dark classic palace interior like an old master oil painting in a gilded frame: heavy velvet curtains, dark wood, a golden throne, candlelight. Rich chiaroscuro lighting, realistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "castle",
+  "group": "family",
+  "name": "Storybook Castle",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally standing together close, in the same left-to-right order, facing the camera, on a path in an enchanted garden. Dress each woman in a flowing fairytale gown in lilac with a flower crown; each man in a dark green storybook tunic with a leather belt and a short cape; each girl in a pastel pink princess dress with a tiara; each boy in a royal blue knight tunic with a small cape and a wooden toy sword. Replace the background with a magical storybook castle with tall turrets and flags on a green hill, a rose garden with arches, a winding stone path, butterflies and soft sunlit clouds. Warm golden storybook light, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "safari",
+  "group": "family",
+  "name": "Safari Adventure",
+  "base": "fam",
+  "instruction": "Keep every person exactly as they are in the photo: same faces, skin tones, hair, ages, expressions and number of people. Do not add or remove anyone. Re-pose everyone naturally standing together close, in the same left-to-right order, facing the camera. Dress each man in a khaki safari shirt, shorts and a wide-brimmed explorer hat with binoculars around the neck; each woman in a safari shirt dress with an explorer hat and a scarf; each girl in a khaki explorer outfit with a small sun hat; each boy in a khaki vest with a pith helmet and a small backpack. Replace the background with a golden African savanna at sunset: acacia trees, a giraffe family and an elephant in the distance, a safari jeep, tall golden grass and a glowing orange sky. Warm golden-hour light on the faces, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "herokids",
+  "group": "kids",
+  "name": "Superhero Kids",
+  "base": "base-kids",
+  "instruction": "Keep both children exactly as they are in the photo: same faces, skin tones, hair, ages and expressions, and keep exactly two children. Do not add or remove anyone. Re-pose the children naturally standing side by side in a heroic confident pose, in the same left-to-right order, facing the camera. Dress the girl in a bright red and gold superhero suit with a flowing cape and a small domino mask; dress the boy in a blue and yellow superhero suit with a cape and a small mask. Replace the background with a city skyline at golden hour with tall buildings and a rooftop, dramatic warm clouds and a glowing sun. Warm golden-hour light, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "royalkids",
+  "group": "kids",
+  "name": "Royal Kids",
+  "base": "base-kids",
+  "instruction": "Keep both children exactly as they are in the photo: same faces, skin tones, hair, ages and expressions, and keep exactly two children. Do not add or remove anyone. Re-pose the children naturally standing side by side, in the same left-to-right order, facing the camera. Dress the girl as a princess in a shimmering ivory and pink ball gown with a small sparkling tiara; dress the boy as a prince in a royal blue velvet jacket with a red cape with white fur trim and a small gold crown. Crowns sit naturally and firmly on the head. Replace the background with a fairytale castle courtyard: tall turreted castle with flags, a rose garden, a fountain and a sunny sky with soft clouds. Warm bright light, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "space",
+  "group": "kids",
+  "name": "Space Adventure",
+  "base": "base-kids",
+  "instruction": "Keep both children exactly as they are in the photo: same faces, skin tones, hair, ages and expressions, and keep exactly two children. Do not add or remove anyone. Re-pose the children naturally standing side by side, in the same left-to-right order, facing the camera, with their helmet visors open so their faces are fully visible. Dress both in white astronaut suits with colourful patches, one with an orange accent and one with a blue accent, and astronaut helmets with open visors. Replace the background with a colourful outer space scene: a large red and orange cartoon-bright rocket behind them, ringed planets, a glowing moon surface under their feet, a galaxy of stars and nebula colours. Bright warm and cool light on the faces, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "heropet",
+  "group": "pets",
+  "name": "Superhero Pet",
+  "base": "base-pets",
+  "instruction": "Keep the animal exactly as it is in the photo: same face, eyes, breed, fur colour and markings, size and expression, and keep exactly one animal. Do not add any other animal or person. Re-pose the animal sitting proudly facing the camera. Dress it in a small red superhero cape and a tiny blue domino mask that leaves the eyes clear, with a gold emblem on the chest. Replace the background with a city skyline at golden hour seen from a rooftop, tall buildings and dramatic warm clouds. Warm golden-hour light, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "chefpet",
+  "group": "pets",
+  "name": "Chef / Baker Pet",
+  "base": "base-pets",
+  "instruction": "Keep the animal exactly as it is in the photo: same face, eyes, breed, fur colour and markings, size and expression, and keep exactly one animal. Do not add any other animal or person. Re-pose the animal sitting upright facing the camera. Dress it in a tall white chef hat and a small white apron. Replace the background with a cozy bright kitchen full of baked treats: trays of cookies, a cake with frosting, cupcakes, bread and a rolling pin on a wooden counter, a mixing bowl and flour, shelves with jars and warm pendant lights. Warm kitchen light, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ },
+ {
+  "id": "hotdog",
+  "group": "pets",
+  "name": "Hot Dog Costume",
+  "base": "base-pets",
+  "instruction": "Keep the animal exactly as it is in the photo: same face, eyes, breed, fur colour and markings, size and expression, and keep exactly one animal. Do not add any other animal or person. Re-pose the animal lying or sitting facing the camera with its face fully visible. Dress it in a hot dog costume: a soft sausage-shaped bun wrapped around its body with a red sausage and yellow mustard zigzag, the head and face clearly outside the costume. Replace the background with a bright, fun, colourful scene: a sunny backyard picnic with a red-and-white checkered blanket, balloons, and a food-cart style striped awning in red and yellow. Bright cheerful light, photorealistic, rich detail everywhere, background clearly detailed (not blurred), no text."
+ }
+]

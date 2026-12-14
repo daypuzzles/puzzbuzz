@@ -55,6 +55,7 @@ section[id]{scroll-margin-top:4.5rem}
 :focus-visible{outline:3px solid #3A3F99;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 body{background:#FFF6E5;color:#1B1B3A;font-family:'Nunito',ui-rounded,sans-serif;overflow-x:hidden}
+html{overflow-x:hidden}
 @supports (overflow:clip){body{overflow-x:clip}}
 .btn-primary,.pz-btn,.sec-btn,button[class*="min-h-[44px]"][class*="border-2"]{text-transform:capitalize}
 @media(max-width:639px){.chip.chip-hero{display:none!important}
@@ -1418,11 +1419,11 @@ const PZC=(()=>{
   const show=(panel)=>{hide();box=document.createElement('div');box.id='pzConsent';box.setAttribute('role','dialog');box.setAttribute('aria-modal','false');box.setAttribute('aria-labelledby','pzcT');box.tabIndex=-1;
     box.className='fixed z-[95] inset-x-0 bottom-0 p-3 sm:p-4 flex justify-center pointer-events-none';
     const btn='h-11 px-5 rounded-md border-[2.5px] border-ink font-bold text-sm';
-    box.innerHTML=`<div class="pointer-events-auto w-full max-w-2xl bg-white border-[3px] border-ink rounded-lg shadow-2xl p-4 sm:p-5 max-h-[85vh] overflow-y-auto"><h2 id="pzcT" class="font-display font-bold text-lg">Your privacy choices</h2>
-    <p class="text-sm mt-1">We use essential storage to run the site. With your permission we would also like to use analytics and advertising tools. They stay off unless you turn them on. <a href="/cookies" class="underline">Cookie Policy</a></p>
+    box.innerHTML=`<div class="pointer-events-auto w-full max-w-2xl bg-white border-[3px] border-ink rounded-lg shadow-2xl p-3 sm:p-5 max-h-[85vh] overflow-y-auto"><h2 id="pzcT" class="font-display font-bold text-lg${panel?'':' sr-only'}">Your privacy choices</h2>
+    <p class="text-[13px] sm:text-sm leading-snug${panel?' mt-1':''}">${panel?'We use essential storage to run the site. With your permission we would also like to use analytics and advertising tools. They stay off unless you turn them on.':'We use essential cookies to run the site, and analytics and ad cookies only if you agree.'} <a href="/cookies" class="underline">Cookie Policy</a></p>
     ${panel?`<div class="mt-3">${row('n','Strictly necessary','Cart, security and your choice. Always on.',true,true)}${row('a','Analytics','Helps us see how the site is used so we can improve it.',has('analytics'))}${row('m','Advertising','Measures and improves our ads.',has('marketing'))}</div>
     <div class="mt-3 flex flex-wrap gap-2"><button type="button" data-pzc="accept" class="${btn}" style="background:#FFC629">Accept all</button><button type="button" data-pzc="save" class="${btn} bg-white">Save choices</button><button type="button" data-pzc="reject" class="min-h-[44px] px-2 text-sm underline underline-offset-4 text-ink/70">Reject all</button></div>`
-    :`<div class="mt-3 flex flex-wrap items-center gap-3"><button type="button" data-pzc="accept" class="${btn} flex-1 sm:flex-none sm:min-w-[11rem] !h-12 text-base" style="background:#FFC629">Accept all</button><button type="button" data-pzc="custom" class="min-h-[44px] px-2 font-semibold text-sm underline underline-offset-4">Choose</button><button type="button" data-pzc="reject" class="min-h-[44px] px-2 text-sm underline underline-offset-4 text-ink/70">Reject all</button></div>`}</div>`;
+    :`<div class="mt-2 flex flex-wrap items-center gap-2 sm:gap-3"><button type="button" data-pzc="accept" class="${btn} flex-1 sm:flex-none sm:min-w-[11rem] text-base" style="background:#FFC629">Accept all</button><button type="button" data-pzc="custom" class="min-h-[44px] px-2 font-semibold text-sm underline underline-offset-4">Choose</button><button type="button" data-pzc="reject" class="min-h-[44px] px-2 text-sm underline underline-offset-4 text-ink/70">Reject all</button></div>`}</div>`;
     box.addEventListener('click',e=>{const b=e.target.closest('[data-pzc]');if(!b)return;const a=b.dataset.pzc;
       if(a==='accept')save({analytics:true,marketing:true});else if(a==='reject')save({});else if(a==='custom')show(true);
       else if(a==='save')save({analytics:box.querySelector('#pzc_a').checked,marketing:box.querySelector('#pzc_m').checked})});

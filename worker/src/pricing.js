@@ -8,7 +8,6 @@ export const MARKUP = 3;
 export const SHIP = { k30: 6.99, p110: 6.99, p252: 8.09, p520: 9.19, p1014: 11.79, c120: 7.49, c500: 9.19, t30: 6.99, t110: 6.99, t252: 8.09, t500: 17.39 };
 export const COUPONS = {
   CHRISTMAS20: { pct: 20, label: 'Christmas Sale', until: Date.parse('2026-12-26T00:00:00Z') },
-  ALUT26DAY: { costPlus: 5, label: 'Special price' },
 };
 export const PRICE_UP = 10; // every puzzle +$10
 export const TIN_ADD = { t30: 5, t110: 10, t252: 5, t500: 5 }; // metal tin add-on per size, in whole dollars (t110's tin costs $9.6 more than the plain puzzle)

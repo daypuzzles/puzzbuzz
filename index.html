@@ -411,7 +411,7 @@ const $=s=>document.querySelector(s);
 /* Coupons: the Christmas sale code applies 20% to the cart. It is applied automatically when a visitor arrives via a Christmas button
    (data-promo) or a link with ?promo=christmas, and can also be typed in the cart. The server must recompute the discount at checkout. */
 const SHIP={k30: 6.99, p110: 6.99, p252: 8.09, p520: 9.19, p1014: 11.79, c120: 7.49, c500: 9.19, t30: 6.99, t110: 6.99, t252: 8.09, t500: 17.39}; // Printify US shipping for one unit, per option (must match worker/src/pricing.js); used only by cost-plus coupons
-const COUPONS={CHRISTMAS20:{pct:20,label:'Christmas Sale',valid:()=>SEASONAL},ALUT26DAY:{costPlus:5,label:'Special price',valid:()=>true}}; // costPlus: each unit sold at Printify cost + Printify shipping + $5 (must match worker/src/pricing.js)
+const COUPONS={CHRISTMAS20:{pct:20,label:'Christmas Sale',valid:()=>SEASONAL}}; // costPlus: each unit sold at Printify cost + Printify shipping + $5 (must match worker/src/pricing.js)
 S.coupon=store.get('pz_k')||'';
 const setCoupon=c=>{S.coupon=c||'';try{c?store.set('pz_k',c):store.del('pz_k')}catch(e){}};
 /* The seasonal sale applies by itself; it only stays off if the visitor removes it. */

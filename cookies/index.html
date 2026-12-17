@@ -638,10 +638,15 @@ function cwHTML(){
     const back=`<button type="button" data-cw="back" class="inline-flex items-center gap-1 min-h-[44px] pr-3 font-bold underline underline-offset-4">${ic('left','w-4 h-4')}Back</button>`;
     if(w.mode==='idea'){
       const v=w.prompt;
-      body=`<div class="flex items-center justify-between">${back}</div><h2 id="cwH" tabindex="-1" class="font-display font-bold text-xl sm:text-2xl">Describe your puzzle</h2>
-      <label for="cwPrompt" class="sr-only">Describe your puzzle</label><textarea id="cwPrompt" maxlength="5000" rows="3" class="mt-3 w-full border-[3px] border-ink bg-white p-3 text-base" placeholder="Type your idea here…">${escH(v)}</textarea>
-      <p class="mt-3 text-sm font-semibold text-ink/70">Examples:</p><div class="flex flex-wrap gap-2 mt-1.5">${IDEAS.map(x=>`<button type="button" data-cw="ex" data-v="${escH(x)}" class="rounded-full border-2 border-ink bg-white px-3.5 py-2 text-sm font-bold hover:bg-gold/30">${escH(x)}</button>`).join('')}</div>
-      <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${v.trim().length<3?'disabled':''}>Create my puzzle</button></div>`;
+      const tabs=`<div role="radiogroup" aria-label="How to create your puzzle" class="mt-2 grid grid-cols-3 gap-2">${[['look','Ready-made look','Pick a theme'],['words','Edit with words','Describe it'],['asis','Use my photo','No AI']].map(h=>`<button type="button" role="radio" aria-checked="${w.how===h[0]}" data-cw="how" data-v="${h[0]}" class="rounded-xl border-2 px-1.5 py-2 text-center leading-tight ${w.how===h[0]?'border-ink bg-gold':'border-ink/30 bg-white'}"><span class="block text-[13px] sm:text-sm font-bold">${h[1]}</span><span class="block text-[11px] font-semibold opacity-70 cw-sub">${h[2]}</span></button>`).join('')}</div>`;
+      const head=`<div class="flex items-center justify-between gap-3">${back}</div><h2 id="cwH" tabindex="-1" class="font-display font-bold text-xl sm:text-2xl cw-h">${w.how==='words'?'Describe your idea':'Add your photo'}</h2>${tabs}`;
+      if(w.how==='words'){
+        body=`${head}<label for="cwPrompt" class="block font-bold mt-3 mb-1">What should we create?</label><textarea id="cwPrompt" maxlength="5000" rows="3" class="w-full border-[3px] border-ink bg-white p-3 text-base" placeholder="For example: a corgi astronaut floating in space">${escH(v)}</textarea>
+      <div class="flex flex-wrap gap-2 mt-2">${IDEAS.map(x=>`<button type="button" data-cw="ex" data-v="${escH(x)}" class="rounded-full border-2 border-ink bg-white px-3 py-1.5 text-xs font-bold hover:bg-gold/30">${escH(x)}</button>`).join('')}</div>
+      <div class="mt-auto pt-4"><button type="button" id="cwGo" data-cw="go" class="btn-primary disabled:opacity-50" ${v.trim().length<3?'disabled':''}>Create My Puzzle Preview</button></div>`;
+      }else{
+        body=`${head}<div class="mt-3 flex-1 flex flex-col items-center justify-center gap-3 py-6"><span class="w-16 h-16 rounded-full bg-gold border-2 border-ink flex items-center justify-center">${ic('up','w-8 h-8')}</span><p class="font-semibold text-center max-w-xs">${w.how==='look'?'Upload a photo, then pick a ready-made look for it.':'Upload a photo and we turn it into a puzzle exactly as it is. No AI.'}</p><button type="button" data-cw="photo" class="btn-primary !w-auto px-8 inline-flex">Upload a photo</button></div>`;
+      }
     }else{
       const hows=[['look','Ready-made look','Pick a theme'],['words','Edit with words','Describe edits'],['asis','Use my photo','No AI']];
       const tabs=`<div role="radiogroup" aria-label="How to create your puzzle" class="mt-2 grid grid-cols-3 gap-2">${hows.map(h=>`<button type="button" role="radio" aria-checked="${w.how===h[0]}" data-cw="how" data-v="${h[0]}" class="rounded-xl border-2 px-1.5 py-2 text-center leading-tight ${w.how===h[0]?'border-ink bg-gold':'border-ink/30 bg-white'}"><span class="block text-[13px] sm:text-sm font-bold">${h[1]}</span><span class="block text-[11px] font-semibold opacity-70 cw-sub">${h[2]}</span></button>`).join('')}</div>`;
@@ -1350,7 +1355,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-cw]');if(!t)return;const a=t.dataset.cw,v=t.dataset.v,live=m=>{const l=document.getElementById('cLive');if(l)l.textContent=m};
   if(a==='photo'){document.getElementById('cfile').click()}
-  else if(a==='idea'){CW.mode='idea';CW.step=2;cwRender(true);live('Step 2 of 2. Describe your puzzle.')}
+  else if(a==='idea'){CW.mode='idea';CW.how='words';CW.step=2;cwRender(true);live('Step 2 of 2. Describe your puzzle.')}
   else if(a==='next'){CW.step=2;cwRender(true)}
   else if(a==='back'){CW.step=1;cwRender(true);live('Step 1 of 2.')}
   else if(a==='cat'){CW.cat=v;cwRender();document.querySelector('[data-cw="cat"][aria-pressed="true"]')?.focus()}

@@ -142,9 +142,7 @@ document.body.appendChild(b)})();
 </script>
 '''
 
-FOOT = f"""<footer><div class="in"><span><a href="/" style="font-weight:800">{BRAND}</a> · Custom photo jigsaw puzzles · <a href="mailto:office@dreamypuzzles.com">office@dreamypuzzles.com</a></span>
-<nav aria-label="Footer"><a href="/create">Create a puzzle</a><a href="/create-family">Family puzzles</a><a href="/support">Support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav></div></footer>
-""" + CONSENT_JS + "</body></html>\n"
+FOOT = f"""""" + CONSENT_JS + "</body></html>\n"
 
 
 def cta_html(key, h=3):

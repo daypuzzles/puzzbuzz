@@ -29,6 +29,9 @@ DAILY_CHECKOUT_PER_IP = "30"   # checkout creations per visitor per day
 DAILY_CHECKOUT_GLOBAL = "300"  # checkout creations for the whole site per day
 MAX_UPLOAD_MB = "5"       # max size of an uploaded photo
 MAX_PROMPT_CHARS = "5000"
+GEN_PROVIDER = "flux"     # text-to-image provider: "flux" (needs secret BFL_API_KEY; falls back to Bria on error) or "bria"
+GEN_FLUX_MODE = "quality" # "quality" or "fast"
+GEN_FLUX_RES = "2k"       # "1k" or "2k"
 
 # ---- Storage for generated images (auto-deleted by a lifecycle rule) ----
 # Image transforms (crop/resize for print artwork). NOT named IMAGES (that is the R2 binding).
@@ -58,6 +61,7 @@ new_sqlite_classes = ["Quota"]
 
 # Secrets are NOT stored here. Set them with:
 #   npx wrangler secret put BRIA_API_TOKEN
+#   npx wrangler secret put BFL_API_KEY
 #   npx wrangler secret put TURNSTILE_SECRET
 #   npx wrangler secret put IP_SALT
 

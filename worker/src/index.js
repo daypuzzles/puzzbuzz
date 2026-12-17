@@ -243,6 +243,55 @@ export async function bria(env, path, payload, { sync = true, timeoutMs = 100000
   throw new HttpError(502, 'upstream', 'The image service returned no image.');
 }
 
+/* ------------------------------------------------------------------ */
+/* FLUX 3.1 Image (Black Forest Labs). Returns a signed https result URL, like bria(). */
+/* ------------------------------------------------------------------ */
+export async function flux(env, payload, { timeoutMs = 100000 } = {}) {
+  if (!env.BFL_API_KEY) throw new HttpError(500, 'server_config', 'Server is not configured.');
+  const headers = { 'content-type': 'application/json', 'x-key': env.BFL_API_KEY };
+  const deadline = Date.now() + timeoutMs;
+  const call = (url, init) => fetch(url, { ...init, headers, signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())) });
+  try {
+    const sub = await call('https://api.bfl.ai/v1/flux-3.1-image', { method: 'POST', body: JSON.stringify({ output_format: 'jpeg', safety_tolerance: 2, ...payload }) });
+    if (sub.status === 429) throw new HttpError(503, 'busy', 'We are busy right now. Please try again in a minute.');
+    if (sub.status >= 500) throw new HttpError(502, 'upstream', 'The image service had a problem. Please try again.');
+    const sj = await sub.json().catch(() => ({}));
+    // Any submit-time error (bad key, no credit, invalid input) is ours to absorb: 'upstream' lets generateImage fall back to Bria. Only a moderation verdict while polling is final.
+    if (sub.status >= 400 || !sj.polling_url) throw new HttpError(502, 'upstream', 'The image service had a problem. Please try again.');
+    const pu = new URL(sj.polling_url);
+    if (pu.protocol !== 'https:' || !/(^|\.)bfl\.(ai|ml)$/.test(pu.hostname)) throw new HttpError(502, 'upstream', 'The image service returned a bad reply.');
+    for (let i = 0; i < 120; i++) {
+      await new Promise(r => setTimeout(r, i < 4 ? 1000 : 2000));
+      const r = await call(pu, { method: 'GET' });
+      if (r.status >= 500) continue;
+      const j = await r.json().catch(() => ({}));
+      const st = String(j.status || '');
+      if (st === 'Ready' && j.result && j.result.sample) return j.result.sample;
+      if (['Request Moderated', 'Content Moderated'].includes(st)) throw new HttpError(422, 'rejected', 'We could not process that. Try a different photo or wording.');
+      if (['Error', 'Failed', 'Task not found'].includes(st)) throw new HttpError(502, 'upstream', 'The image service had a problem. Please try again.');
+      if (Date.now() > deadline) throw new HttpError(504, 'timeout', 'That took too long. Please try again.');
+    }
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    throw new HttpError(504, 'timeout', 'That took too long. Please try again.');
+  }
+  throw new HttpError(502, 'upstream', 'The image service returned no image.');
+}
+
+// Text-to-image. GEN_PROVIDER=flux uses FLUX (needs the BFL_API_KEY secret) and falls back to Bria if FLUX is unavailable or errors;
+// a moderation rejection from FLUX is final. Anything else (or no key) uses Bria.
+async function generateImage(env, prompt, aspect) {
+  if (String(env.GEN_PROVIDER || '').toLowerCase() === 'flux' && env.BFL_API_KEY) {
+    try {
+      return await flux(env, { prompt, mode: env.GEN_FLUX_MODE === 'fast' ? 'fast' : 'quality', resolution: ['1k', '2k'].includes(env.GEN_FLUX_RES) ? env.GEN_FLUX_RES : '2k', aspect_ratio: aspect });
+    } catch (e) {
+      if (e instanceof HttpError && e.code === 'rejected') throw e;
+      console.log(JSON.stringify({ evt: 'flux_fallback', code: e && e.code, status: e && e.status, msg: String(e && e.message).slice(0, 100) }));
+    }
+  }
+  return bria(env, '/v2/image/generate', { prompt, aspect_ratio: aspect });
+}
+
 async function storeResult(env, resultUrl, kind) {
   const u = new URL(resultUrl);
   if (u.protocol !== 'https:') throw new HttpError(502, 'upstream', 'Bad result.');
@@ -283,7 +332,7 @@ async function handleApi(req, env, url, ip) {
   if (path === '/api/generate') {
     const prompt = cleanPrompt(env, body.prompt);
     const aspect = ASPECTS.has(body.aspect) ? body.aspect : '3:4';
-    plan = { kind: 'generate', run: () => bria(env, '/v2/image/generate', { prompt, aspect_ratio: aspect }) };
+    plan = { kind: 'generate', run: () => generateImage(env, prompt, aspect) };
   } else if (path === '/api/edit') {
     let instruction, seed;
     if (body.template != null) {

@@ -92,7 +92,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700}footer a{col
 """
 
 
-def head(title, desc, path, site, robots, extra_ld, og_img='/assets/og-image.jpg', og_type='article'):
+def head(title, desc, path, site, robots, extra_ld, og_img='/assets/og-image.jpg?v=2', og_type='article'):
     url = site + path
     return f"""<!doctype html>
 <html lang="en">
@@ -191,7 +191,7 @@ def render_article(a, site, robots, by_slug):
     plain = lambda s: re.sub(r'<[^>]+>', '', s)
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'Article', 'headline': a['h1'], 'description': a['desc'], 'datePublished': PUBLISHED, 'dateModified': PUBLISHED,
-         'mainEntityOfPage': site + path, 'image': site + '/assets/og-image.jpg', 'inLanguage': 'en-US',
+         'mainEntityOfPage': site + path, 'image': site + '/assets/og-image.jpg?v=2', 'inLanguage': 'en-US',
          'author': {'@type': 'Organization', 'name': BRAND, 'url': site + '/'},
          'publisher': {'@type': 'Organization', 'name': BRAND, 'url': site + '/', 'logo': {'@type': 'ImageObject', 'url': site + '/apple-touch-icon.png'}}},
         {'@type': 'BreadcrumbList', 'itemListElement': [

@@ -468,14 +468,43 @@ async function recordAlert(env, key, info) {
   try { await env.IMAGES.put('alerts/' + key, JSON.stringify({ at: new Date().toISOString(), ...info }), { httpMetadata: { contentType: 'application/json' } }); } catch (e) { /* logged above */ }
 }
 
+// Events that only need a Telegram heads-up (no fulfilment). Whop delivers at-least-once, so each webhook-id alerts once.
+const WATCHED_EVENTS = {
+  'payment.failed': 'Payment failed',
+  'refund.created': 'Refund created',
+  'dispute.created': 'Dispute (chargeback) opened',
+  'dispute_alert.created': 'Dispute alert received',
+  'resolution_center_case.created': 'Whop resolution-center case opened',
+};
+async function watchEvent(env, ev, whid) {
+  try {
+    const mark = 'seen/' + String(whid || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+    if (whid && await env.IMAGES.head(mark)) return;
+    const d = ev.data || {}, md = d.metadata || {};
+    const amt = v => (v && typeof v === 'object' ? v.amount : v);
+    const lines = [`WHOP: ${WATCHED_EVENTS[ev.type]}`, `event: ${ev.type}`];
+    const ord = String(md.order_id || '').slice(0, 8); if (ord) lines.push('order: ' + ord);
+    const pay = d.payment_id || (String(d.id || '').startsWith('pay_') ? d.id : ''); if (pay) lines.push('payment: ' + pay);
+    const total = amt(d.total) ?? amt(d.amount) ?? amt(d.subtotal); if (total !== undefined && total !== null) lines.push('amount: ' + total + (d.currency ? ' ' + String(d.currency).toUpperCase() : ''));
+    if (d.decline_code) lines.push('decline: ' + String(d.decline_code).slice(0, 60));
+    if (d.failure_message) lines.push('reason: ' + String(d.failure_message).slice(0, 160));
+    if (ev.type !== 'payment.failed') lines.push('Action: review it in the Whop dashboard.');
+    console.log('WHOP_WATCH', ev.type, ord || '-', pay || '-');
+    await notify(env, lines.join('\n'));
+    if (whid) await env.IMAGES.put(mark, '1', { httpMetadata: { contentType: 'text/plain' } });
+  } catch (e) { console.error('watchEvent failed', e && e.message); }
+}
+
 async function handleWhopWebhook(req, env) {
   const raw = await req.text();
   const signedBy = await verifyWebhook(env, req.headers, raw);
   if (!signedBy) return new Response('bad signature', { status: 401 });
   let ev; try { ev = JSON.parse(raw); } catch (e) { return new Response('bad json', { status: 400 }); }
-  if (ev.type !== 'payment.succeeded') return new Response('ok');
-
   const active = env.WHOP_ENV === 'production' ? 'production' : 'sandbox';
+  if (ev.type !== 'payment.succeeded') {
+    if (signedBy === active && WATCHED_EVENTS[ev.type]) await watchEvent(env, ev, req.headers.get('webhook-id'));
+    return new Response('ok');
+  }
   if (signedBy !== active) { console.log('ignored payment event from', signedBy, '(active:', active + ')'); return new Response('ok'); }
 
   const d = ev.data || {}, md = d.metadata || {};

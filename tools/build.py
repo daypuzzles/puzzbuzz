@@ -21,11 +21,12 @@ base = SSR.sub(EMPTY, base, 1)   # base = shell without prerendered content
 def ssr_block(inner):
     # crawlable fallback content: the app replaces #app's contents as soon as the script runs
     return '<!--ssr--><div id="ssr" style="max-width:760px;margin:0 auto;padding:88px 20px 40px;font-family:Nunito,system-ui,sans-serif;color:#1B1B3A;line-height:1.6">' + inner + '</div><!--/ssr-->'
+def slash(p): return p if p.endswith('/') else p + '/'   # GitHub Pages serves every route as a folder, so the real URL ends with /
 def e_(t): return t.replace('&', '&amp;').replace('<', '&lt;')
 
 def page(path, title, desc, robots=None, body=''):
     h = SSR.sub(lambda m: ssr_block(body) if body else EMPTY, base, 1)
-    url = SITE + path
+    url = SITE + slash(path)
     h = re.sub(r'<title>.*?</title>', f'<title>{title}</title>', h, 1)
     h = re.sub(r'(<meta name="description" content=")[^"]*', r'\g<1>' + desc, h, 1)
     h = re.sub(r'(<link rel="canonical" href=")[^"]*', r'\g<1>' + url, h, 1)
@@ -79,7 +80,7 @@ guide_paths = guides.build(ROOT, SITE, LAUNCH)
 public += guide_paths
 # app shell for every other path (private pages, editor ids, unknown URLs) – always noindex
 open(os.path.join(ROOT, '404.html'), 'w').write(re.sub(r'<meta name="robots" content="[^"]*">', '<meta name="robots" content="noindex, nofollow">', base, 1))
-sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{p if p != "/" else "/"}</loc></url>\n' for p in public) + '</urlset>\n'
+sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{slash(p)}</loc></url>\n' for p in public) + '</urlset>\n'
 open(os.path.join(ROOT, 'sitemap.xml'), 'w').write(sitemap)
 # search/citation bots (OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot) are allowed on purpose for GEO; training bots stay blocked
 AI_BOTS = ['GPTBot','anthropic-ai','Claude-Web','CCBot','Google-Extended','Bytespider','Amazonbot','Applebot-Extended','FacebookBot','meta-externalagent','cohere-ai','Diffbot','ImagesiftBot','omgili']

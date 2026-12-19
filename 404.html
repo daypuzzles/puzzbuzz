@@ -1579,7 +1579,7 @@ function applyMeta(r){
   let m=ROUTE_META[r];
   if(r.startsWith('/style/')){const st=STYLES.find(x=>x.id===r.split('/')[2]);if(st)m={t:`${st.name} Custom Jigsaw Puzzle | DreamyPuzzles`,d:`Create a custom ${st.name} jigsaw puzzle from your photo. Preview it free, then order the puzzle you love.`}}
   if(!m)m={t:'DreamyPuzzles | Custom Photo Jigsaw Puzzles',d:ROUTE_META['/'].d};
-  const url='https://dreamypuzzles.com'+(r==='/'?'/':r);
+  const url='https://dreamypuzzles.com'+(r.endsWith('/')?r:r+'/');
   document.title=m.t;
   setMeta('meta[name=description]','content',m.d);setMeta('link[rel=canonical]','href',url);
   setMeta('meta[property="og:title"]','content',m.t);setMeta('meta[property="og:description"]','content',m.d);setMeta('meta[property="og:url"]','content',url);

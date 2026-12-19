@@ -730,7 +730,7 @@ function viewEditor(id){
   else if(pref&&opt(pref)){S.cfg.opt=pref;S.cfg.orient=geo(pref,S.cfg.orient).orient;S.cfg.box=(PRODUCTS.find(x=>x.id===opt(pref).prod)||{}).box||'black';S.cfg.edge=1}
   store.del('pz_pref');
   if(ensureAvail(S.cfg))setTimeout(()=>toast('That size is temporarily out of stock, so we picked the closest one.'),300);
-  if(S.chosenFor!==p.id){S.chosenFor=p.id;S.chosen=false}
+  if(S.chosenFor!==p.id){S.chosenFor=p.id;S.chosen=true;S.cfg.variant=0}
   const c=S.cfg, o=opt(c.opt), cnt=S.cart.reduce((a,x)=>a+x.qty,0)+1;
   return `${nav(false)}<div class="fixed inset-0 pt-16 overflow-hidden bg-background bg-white flex flex-col">
   ${promo()}
@@ -755,7 +755,7 @@ function drawCanvas(){
   {const po=photoOr(p);if(po&&po!=='square'&&S.cfg.orient!==po){setOrient(po);return}}
   const c=S.cfg,o=opt(c.opt),D=geo(o.id,c.orient),vs=p.alt?[0,1]:[0];
   if(!vs.includes(c.variant))c.variant=0;
-  const pn=$('#pickNote');if(pn){pn.classList.toggle('hidden',!p.alt);pn.textContent=S.chosen?'Great choice. You can add it to your cart.':'Choose one to continue: tap the puzzle you want to print.';pn.className=(p.alt?'':'hidden ')+'mx-4 mt-3 rounded-md px-3 py-2 text-center text-sm font-bold '+(S.chosen?'bg-green-600/15 text-green-800':'bg-gold/40 text-ink')}
+  const pn=$('#pickNote');if(pn){pn.classList.toggle('hidden',!p.alt);pn.textContent=S.chosen?(S.cfg.variant===1?'Printing your original photo. Tap the other puzzle to print the styled one.':'Printing the styled version. Tap the other puzzle to print your original photo instead.'):'Choose one to continue: tap the puzzle you want to print.';pn.className=(p.alt?'':'hidden ')+'mx-4 mt-3 rounded-md px-3 py-2 text-center text-sm font-bold '+(S.chosen?'bg-green-600/15 text-green-800':'bg-gold/40 text-ink')}
   $('#canvas').innerHTML=vs.map(v=>`<div class="snap-center shrink-0 w-[74vw] max-w-[480px] sm:w-96 flex flex-col items-center cursor-pointer" data-variant="${v}" role="${p.alt?'button':'group'}" tabindex="${p.alt?0:-1}" aria-pressed="${p.alt?String(S.chosen&&c.variant===v):'false'}">
     <div class="w-full transition ${(!p.alt||S.chosen)&&c.variant!==v?'opacity-60 scale-95':''} ${S.chosen&&c.variant===v?'drop-shadow-xl':''}"><div data-pan="${v}" data-pw="${D.W}" data-ph="${D.H}" data-panon="${!p.alt||S.chosen?1:0}" style="${!p.alt||S.chosen?'touch-action:none;cursor:move;':''}">${puzzleHTML(photoArt(p,{orient:D.orient,w:D.W,h:D.H,variant:v,pos:posOf(c)}),{orient:D.orient,ar:D.ar,pc:o.pc,box:c.box,edge:c.edge,cap:o.pc>300?26:20,emb:(!p.alt||S.chosen)&&c.variant===v})}</div></div>
     ${vName(p,v)?`<p class="text-sm font-bold mt-3 ${S.chosen&&c.variant===v?'text-ink':'text-muted-brown'}">${vName(p,v)}</p>`:''}<p class="text-[11px] text-muted-brown ${vName(p,v)?'mt-0.5':'mt-4'}">${o.pc} pieces${o.chunky?' · big pieces, ages 3+':''}</p><p class="text-sm font-semibold mt-1">${saleHTML(retail(o.cost))}</p></div>`).join('');

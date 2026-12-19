@@ -805,14 +805,14 @@ function roomStages(art,flat,photo,boxId){
   const front=wrap(white,`<div class="absolute" style="left:50%;top:50%;width:${por?58:82}%;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 16px rgba(35,20,8,.28))">${art}</div>`);
   // 2. Assembling: puzzle with a stepped gap at the bottom-left and a few loose pieces
   let [gc,gr]=GRID[pc]||[10,8]; if(por&&gc>gr)[gc,gr]=[gr,gc]; else if(!por&&gr>gc)[gc,gr]=[gr,gc];
-  const g=geo(c.opt,c.orient), MW=g.W, MH=g.H, cw=MW/gc, ch=MH/gr, hs=Math.min(cw,ch)*(gc<8?.75:1.6)/36, nh=gc<8?4:gc>=18?6:5, hc=(gc<8?[[1.5,gr-1.5],[3.5,gr-2.5],[1.5,gr-3.5],[3.5,gr-4.5]]:[[1.5,gr-1.5],[3.5,gr-2.5],[5.5,gr-1.5],[7.5,gr-2.5],[1.5,gr-3.5],[5.5,gr-3.5],[9.5,gr-1.5]].filter(q=>q[0]<gc-.5)).slice(0,nh).map(([a,b])=>[a*cw,b*ch]);
-  const pw=por?46:66, pl=(100-pw)/2+(por?3:1), pt=por?9:15, PZa=pw*hs*64/MW, PZ=Math.max(8,Math.min(24,pw/gc*1.6*64/36));
+  const g=geo(c.opt,c.orient), MW=g.W, MH=g.H, cw=MW/gc, ch=MH/gr, hs=Math.min(cw,ch)/36, nh=gc<8?4:gc>=18?6:5, hc=(gc<8?[[1.5,gr-1.5],[3.5,gr-2.5],[1.5,gr-3.5],[3.5,gr-4.5]]:[[1.5,gr-1.5],[3.5,gr-2.5],[5.5,gr-1.5],[7.5,gr-2.5],[1.5,gr-3.5],[5.5,gr-3.5],[9.5,gr-1.5]].filter(q=>q[0]<gc-.5)).slice(0,nh).map(([a,b])=>[a*cw,b*ch]);
+  const pw=por?58:82, PZa=pw*hs*64/MW, PZ=Math.max(8,Math.min(24,pw/gc*1.6*64/36));
   const msk=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="none"><mask id="m"><rect width="${MW}" height="${MH}" fill="#fff"/>${hc.map(([x,y])=>`<path transform="translate(${x} ${y}) scale(${hs}) translate(-32 -32)" d="${MARK_D}" fill="#000"/>`).join('')}</mask><rect width="${MW}" height="${MH}" mask="url(#m)"/></svg>`;
   const mu=`url('data:image/svg+xml,${encodeURIComponent(msk).replace(/'/g,'%27')}')`;
   const holes=hc.map(([x,y])=>`<svg class="absolute" style="left:0;top:0;width:100%;height:100%" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="none"><path transform="translate(${x} ${y}) scale(${hs}) translate(-32 -32)" d="${MARK_D}" fill="rgba(0,0,0,.07)" stroke="rgba(0,0,0,.18)" stroke-width="1"/></svg>`).join('');
-  const lx=[10,25,40,55,70,84], ly=por?[77,84,78,85,79,84]:[73,82,74,83,75,82], lr=[22,-28,64,10,-50,36];
+  const lx=[10,24,38,54,68,82], ly=por?[87,90,86,91,87,90]:[78,84,79,85,80,84], lr=[22,-28,64,10,-50,36];
   const loose2=hc.map((_,i)=>[i,lx[i],ly[i],lr[i],PZa]);
-  const assemble=wrap(white,`<div class="absolute" style="left:${pl}%;top:${pt}%;width:${pw}%;transform:rotate(-8deg);filter:drop-shadow(0 8px 10px rgba(35,20,8,.3))"><div class="relative" style="-webkit-mask-image:${mu};mask-image:${mu};-webkit-mask-size:100% 100%;mask-size:100% 100%">${art}</div></div>${photo?loose2.map(q=>loosePiece(photo,...q)).join(''):''}`);
+  const assemble=wrap(white,`<div class="absolute" style="left:50%;top:50%;width:${pw}%;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 16px rgba(35,20,8,.28))"><div class="relative" style="-webkit-mask-image:${mu};mask-image:${mu};-webkit-mask-size:100% 100%;mask-size:100% 100%">${art}</div></div>${photo?loose2.map(q=>loosePiece(photo,...q)).join(''):''}`);
   // 3. Unboxing: box lying at the bottom-right, photo printed over the whole lid, pieces spilled out of it
   const bw=por?52:58, bcx=por?66:63, bcy=por?68:70, rot=-30;
   const VW=(por?310:390)+26, VH=(por?350:320)+26, BW=VW-26, BH=VH-26, E=64, pp=(dx,dy)=>{const p=9,x0=p+dx,y0=p+dy+14,x1=p+BW+dx,y1=p+BH+dy-14,m=(x0+x1)/2;return `M${x0} ${y0}Q${m} ${y0+E} ${x1} ${y0}L${x1} ${y1}Q${m} ${y1-E} ${x0} ${y1}Z`};

@@ -27,9 +27,28 @@ export function printSpec(opt, orient) {
 
 const stream = bytes => new Response(bytes).body;
 
-async function transform(env, bytes, opts, q = JPEG_Q) {
-  const out = await env.TX.input(stream(bytes)).transform(opts).output({ format: 'image/jpeg', quality: q });
-  return await out.response().arrayBuffer();
+// The Images binding sometimes drops its connection (IMAGES_TRANSFORM_ERROR 9502 / "Network connection lost"). Retry those with a short
+// back-off and log what failed, so one flaky call does not fail a paid order.
+const TX_RETRY = /IMAGES_TRANSFORM_ERROR|Network connection lost|binding|connection/i;
+export async function txRetry(label, bytes, fn, { tries = 4, wait = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+  let last;
+  for (let i = 1; i <= tries; i++) {
+    try { return await fn(); }
+    catch (e) {
+      last = e;
+      console.log(JSON.stringify({ evt: 'tx_fail', label, attempt: i, tries, bytes: bytes && bytes.byteLength, msg: String(e && e.message).slice(0, 160) }));
+      if (!TX_RETRY.test(String(e && e.message)) || i === tries) throw e;
+      await wait(800 * 2 ** (i - 1));
+    }
+  }
+  throw last;
+}
+
+async function transform(env, bytes, opts, q = JPEG_Q, label = 'transform') {
+  return txRetry(label, bytes, async () => {
+    const out = await env.TX.input(stream(bytes)).transform(opts).output({ format: 'image/jpeg', quality: q });
+    return await out.response().arrayBuffer();
+  });
 }
 
 /**
@@ -42,7 +61,7 @@ export async function makePrintArtwork(env, deps, { bytes, opt, orient, kind = '
   if (!spec) throw new Error('unknown option');
   const { W, H } = spec;
 
-  const info = await env.TX.info(stream(bytes));
+  const info = await txRetry('info', bytes, () => env.TX.info(stream(bytes)));
   const sw = info.width, sh = info.height;
   if (!sw || !sh) throw new Error('unreadable image');
 
@@ -58,10 +77,10 @@ export async function makePrintArtwork(env, deps, { bytes, opt, orient, kind = '
     const z = Math.min(2, Math.max(1, pos.z)), cw0 = cw, ch0 = ch;
     cw = Math.min(sw, Math.max(1, Math.round(cw / z))); ch = Math.min(sh, Math.max(1, Math.round(ch / z)));
     const left = Math.round((sw - cw) * Math.min(1, Math.max(0, pos.fx))), top = Math.round((sh - ch) * Math.min(1, Math.max(0, pos.fy)));
-    try { cur = await transform(env, bytes, { trim: { left, top, right: sw - cw - left, bottom: sh - ch - top } }, 95); }
+    try { cur = await transform(env, bytes, { trim: { left, top, right: sw - cw - left, bottom: sh - ch - top } }, 95, 'trim'); }
     catch (e) { console.log(JSON.stringify({ evt: 'trim_fail', msg: String(e && e.message).slice(0, 100) })); cur = null; cw = cw0; ch = ch0; }
   }
-  if (!cur) cur = await transform(env, bytes, { width: cw, height: ch, fit: 'cover', gravity: 'auto' }, 95);
+  if (!cur) cur = await transform(env, bytes, { width: cw, height: ch, fit: 'cover', gravity: 'auto' }, 95, 'crop');
 
   // Upscale with Bria only as much as needed, never more than x4.
   const needed = W / cw;
@@ -88,7 +107,7 @@ export async function makePrintArtwork(env, deps, { bytes, opt, orient, kind = '
   }
 
   // Final exact-size render (small interpolation if x4 was not enough, or a downscale).
-  const fin = await transform(env, cur, { width: W, height: H, fit: 'cover' }, JPEG_Q);
+  const fin = await transform(env, cur, { width: W, height: H, fit: 'cover' }, JPEG_Q, 'final');
   const id = await deps.store(fin, 'print');
   return { id, model, kind, W, H, srcW: sw, srcH: sh, cropW: cw, cropH: ch, factor, interp: Math.max(1, +(W / (cw * factor)).toFixed(2)), orient: spec.orient, vid: spec.vid, bp: spec.bp, prov: spec.prov, bytes: fin.byteLength, ms: Date.now() - t0 };
 }

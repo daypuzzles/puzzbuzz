@@ -51,7 +51,7 @@ export class Fulfil extends WorkflowEntrypoint {
     const lines = [];
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      const art = await step.do(`artwork-${i}`, { retries: { limit: 2, delay: '15 seconds', backoff: 'exponential' }, timeout: '6 minutes' }, async () => {
+      const art = await step.do(`artwork-${i}`, { retries: { limit: 4, delay: '20 seconds', backoff: 'exponential' }, timeout: '6 minutes' }, async () => {
         if (!ID_RE.test(it.src || '')) throw new Error('item has no source image');
         const obj = await env.IMAGES.get(it.src);
         if (!obj) throw new Error('source image expired or missing');

@@ -805,13 +805,13 @@ function roomStages(art,flat,photo,boxId){
   const front=wrap(white,`<div class="absolute" style="left:50%;top:50%;width:${por?58:82}%;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 16px rgba(35,20,8,.28))">${art}</div>`);
   // 2. Assembling: puzzle with a stepped gap at the bottom-left and a few loose pieces
   let [gc,gr]=GRID[pc]||[10,8]; if(por&&gc>gr)[gc,gr]=[gr,gc]; else if(!por&&gr>gc)[gc,gr]=[gr,gc];
-  const MW=por?300:400, MH=por?400:300, cw=MW/gc, ch=MH/gr, hs=Math.min(cw,ch)*1.6/36, hc=[[.5,gr-.5],[1.5,gr-.5],[.5,gr-1.5],[2.5,gr-.5]].slice(0,gc>=18?4:3).map(([a,b])=>[a*cw,b*ch]);
-  const PZ=Math.max(8,Math.min(24,(por?52:72)/gc*1.6*64/36));
+  const g=geo(c.opt,c.orient), MW=g.W, MH=g.H, cw=MW/gc, ch=MH/gr, hs=Math.min(cw,ch)*(gc<8?.75:1.6)/36, nh=gc>=18?4:3, hc=(gc<8?[[1.5,gr-1.5],[3.5,gr-2.5],[1.5,gr-3.5]]:[[1.5,gr-1.5],[3.5,gr-2.5],[5.5,gr-1.5],[7.5,gr-2.5]]).slice(0,nh).map(([a,b])=>[a*cw,b*ch]);
+  const pw=por?46:66, pl=(100-pw)/2+(por?3:1), pt=por?9:15, PZa=pw*hs*64/MW, PZ=Math.max(8,Math.min(24,pw/gc*1.6*64/36));
   const msk=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="none"><mask id="m"><rect width="${MW}" height="${MH}" fill="#fff"/>${hc.map(([x,y])=>`<path transform="translate(${x} ${y}) scale(${hs}) translate(-32 -32)" d="${MARK_D}" fill="#000"/>`).join('')}</mask><rect width="${MW}" height="${MH}" mask="url(#m)"/></svg>`;
   const mu=`url('data:image/svg+xml,${encodeURIComponent(msk).replace(/'/g,'%27')}')`;
   const holes=hc.map(([x,y])=>`<svg class="absolute" style="left:0;top:0;width:100%;height:100%" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="none"><path transform="translate(${x} ${y}) scale(${hs}) translate(-32 -32)" d="${MARK_D}" fill="rgba(0,0,0,.07)" stroke="rgba(0,0,0,.18)" stroke-width="1"/></svg>`).join('');
-  const pw=por?52:72, pl=por?30:20, pt=por?4:6;
-  const loose2=(por?[[0,16,66,22],[1,40,74,-28],[2,3,74,64],[3,56,68,10]]:[[0,5,62,24],[1,34,68,-28],[2,2,74,64],[3,60,70,10]]).map(q=>[...q,PZ]);
+  const lx=[16,36,56,74], ly=por?[77,84,78,85]:[73,82,74,83], lr=[22,-28,64,10];
+  const loose2=hc.map((_,i)=>[i,lx[i],ly[i],lr[i],PZa]);
   const assemble=wrap(white,`<div class="absolute" style="left:${pl}%;top:${pt}%;width:${pw}%;transform:rotate(-8deg);filter:drop-shadow(0 8px 10px rgba(35,20,8,.3))"><div class="relative" style="-webkit-mask-image:${mu};mask-image:${mu};-webkit-mask-size:100% 100%;mask-size:100% 100%">${art}</div></div>${photo?loose2.map(q=>loosePiece(photo,...q)).join(''):''}`);
   // 3. Unboxing: box lying at the bottom-right, photo printed over the whole lid, pieces spilled out of it
   const bw=por?52:58, bcx=por?66:63, bcy=por?68:70, rot=-30;

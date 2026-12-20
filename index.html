@@ -810,7 +810,7 @@ function roomStages(art,flat,photo,boxId){
   const msk=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="none"><mask id="m"><rect width="${MW}" height="${MH}" fill="#fff"/>${hc.map(([x,y])=>`<path transform="translate(${x} ${y}) scale(${hs}) translate(-32 -32)" d="${MARK_D}" fill="#000"/>`).join('')}</mask><rect width="${MW}" height="${MH}" mask="url(#m)"/></svg>`;
   const mu=`url('data:image/svg+xml,${encodeURIComponent(msk).replace(/'/g,'%27')}')`;
   const holes=hc.map(([x,y])=>`<svg class="absolute" style="left:0;top:0;width:100%;height:100%" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="none"><path transform="translate(${x} ${y}) scale(${hs}) translate(-32 -32)" d="${MARK_D}" fill="rgba(0,0,0,.07)" stroke="rgba(0,0,0,.18)" stroke-width="1"/></svg>`).join('');
-  const lx=[10,24,38,54,68,82], ly=por?[87,90,86,91,87,90]:[78,84,79,85,80,84], lr=[22,-28,64,10,-50,36];
+  const lx=gc<8?(por?[8,28,48,68]:[3,26,49,72]):[10,24,38,54,68,82], ly=(por?[87,90,86,91,87,90]:[78,84,79,85,80,84]).map(v=>Math.min(v,100-PZa*.85)), lr=[22,-28,64,10,-50,36];
   const loose2=hc.map((_,i)=>[i,lx[i],ly[i],lr[i],PZa]);
   const assemble=wrap(white,`<div class="absolute" style="left:50%;top:50%;width:${pw}%;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 16px rgba(35,20,8,.28))"><div class="relative" style="-webkit-mask-image:${mu};mask-image:${mu};-webkit-mask-size:100% 100%;mask-size:100% 100%">${art}</div></div>${photo?loose2.map(q=>loosePiece(photo,...q)).join(''):''}`);
   // 3. Unboxing: box lying at the bottom-right, photo printed over the whole lid, pieces spilled out of it
